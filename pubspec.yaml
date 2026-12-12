@@ -15,7 +15,9 @@ dependencies:
   saver_gallery: ^3.0.6
   google_mobile_ads: ^5.1.0
   sensors_plus: ^6.1.0
-  path_provider: ^2.1.4
+  shared_preferences: ^2.3.2
+  url_launcher: ^6.3.1
+  http: ^1.2.2
 
 dev_dependencies:
   flutter_test:
