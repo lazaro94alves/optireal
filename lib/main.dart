@@ -64,16 +64,17 @@ class S {
         'save_key': '2. CONFIRMAR E LIBERAR',
         'key_saved': 'IA autorizada e salva para sempre!',
         'no_net': 'Conecte-se à internet para usar o OptiReal.',
+        'ai_err': 'Não foi possível processar pela IA. Verifique sua internet ou chave.',
         'version': 'Câmera Profissional HD • Versão 1.0',
         'creator': 'Criado por Lázaro Alves',
         'steady': 'Firme',
         'moving': 'Mantenha firme',
-        'processing': 'Gerando imagem HD profissional sem distorção...',
+        'processing': 'Gerando imagem Full HD 4K sem distorção...',
         'analysis': 'ANÁLISE DE IMAGEM',
         'zoom_hint': 'Use dois dedos para dar zoom',
         'before_after': 'Antes / Depois',
         'original_tag': 'Original',
-        'pro_tag': 'OptiReal HD',
+        'pro_tag': 'OptiReal 4K',
         'discard': 'DESCARTAR',
         'save_hd': 'SALVAR EM HD',
         'saving': 'SALVANDO...',
@@ -81,6 +82,7 @@ class S {
         'saved_msg': 'Foto HD salva na pasta OptiReal!',
         'ad_msg': 'Assista ao vídeo até o fim para salvar em HD.',
         'no_cam': 'Câmera indisponível neste aparelho',
+        'ai_prompt': 'Dar mais cor, nitidez, claridade, um aspecto de foto profissional, imagem inspirada na câmera do iPhone 18 Pro Max, em Full HD 4K e sem distorcer absolutamente nada na imagem.',
       },
       'en': {
         'subtitle': 'True Sharpness & Vivid Colors',
@@ -95,16 +97,17 @@ class S {
         'save_key': '2. CONFIRM & UNLOCK',
         'key_saved': 'AI authorized and saved forever!',
         'no_net': 'Connect to the internet to use OptiReal.',
+        'ai_err': 'Could not process with AI. Check your internet or API key.',
         'version': 'Pro HD Camera • Version 1.0',
         'creator': 'Created by Lázaro Alves',
         'steady': 'Steady',
         'moving': 'Hold steady',
-        'processing': 'Generating pro HD image with zero distortion...',
+        'processing': 'Generating Full HD 4K image with zero distortion...',
         'analysis': 'IMAGE ANALYSIS',
         'zoom_hint': 'Pinch with two fingers to zoom',
         'before_after': 'Before / After',
         'original_tag': 'Original',
-        'pro_tag': 'OptiReal HD',
+        'pro_tag': 'OptiReal 4K',
         'discard': 'DISCARD',
         'save_hd': 'SAVE IN HD',
         'saving': 'SAVING...',
@@ -112,6 +115,7 @@ class S {
         'saved_msg': 'HD photo saved to OptiReal folder!',
         'ad_msg': 'Watch the full video to save in HD.',
         'no_cam': 'Camera unavailable on this device',
+        'ai_prompt': 'Give more color, sharpness, clarity, a professional photo look, image inspired by the iPhone 18 Pro Max camera, in Full HD 4K and without distorting anything at all in the image.',
       },
       'es': {
         'subtitle': 'Nitidez Real y Colores Vivos',
@@ -126,16 +130,17 @@ class S {
         'save_key': '2. CONFIRMAR Y LIBERAR',
         'key_saved': '¡IA autorizada y guardada para siempre!',
         'no_net': 'Conéctate a internet para usar OptiReal.',
+        'ai_err': 'No se pudo procesar con la IA. Revisa tu internet o clave.',
         'version': 'Cámara Profesional HD • Versión 1.0',
         'creator': 'Creado por Lázaro Alves',
         'steady': 'Firme',
         'moving': 'Mantén firme',
-        'processing': 'Generando imagen HD profesional sin distorsión...',
+        'processing': 'Generando imagen Full HD 4K sin distorsión...',
         'analysis': 'ANÁLISIS DE IMAGEN',
         'zoom_hint': 'Usa dos dedos para hacer zoom',
         'before_after': 'Antes / Después',
         'original_tag': 'Original',
-        'pro_tag': 'OptiReal HD',
+        'pro_tag': 'OptiReal 4K',
         'discard': 'DESCARTAR',
         'save_hd': 'GUARDAR EN HD',
         'saving': 'GUARDANDO...',
@@ -143,6 +148,7 @@ class S {
         'saved_msg': '¡Foto HD guardada en la carpeta OptiReal!',
         'ad_msg': 'Mira el video completo para guardar en HD.',
         'no_cam': 'Cámara no disponible en este dispositivo',
+        'ai_prompt': 'Dar más color, nitidez, claridad, un aspecto de foto profesional, imagen inspirada en la cámara del iPhone 18 Pro Max, en Full HD 4K y sin distorsionar absolutamente nada en la imagen.',
       },
     };
     return data[appLang.value]?[key] ?? data['en']![key]!;
@@ -164,6 +170,122 @@ class OptiRealApp extends StatelessWidget {
     );
   }
 }
+
+class WelcomeScreen extends StatefulWidget {
+  const WelcomeScreen({super.key});
+  @override
+  State<WelcomeScreen> createState() => _WelcomeScreenState();
+}
+
+class _WelcomeScreenState extends State<WelcomeScreen> with WidgetsBindingObserver {
+  final TextEditingController _keyCtrl = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && savedApiKey.value.isEmpty) {
+      _autoDetectClipboardKey();
+    }
+  }
+
+  Future<void> _autoDetectClipboardKey() async {
+    try {
+      final clip = await Clipboard.getData(Clipboard.kTextPlain);
+      final text = clip?.text?.trim() ?? '';
+      if (text.startsWith('AIza') && text.length > 25) {
+        await _saveKey(text);
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _saveKey(String raw) async {
+    final key = raw.trim();
+    if (!key.startsWith('AIza') || key.length < 25) return;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('user_gemini_key', key);
+    savedApiKey.value = key;
+    if (!mounted) return;
+    Navigator.of(context, rootNavigator: true).popUntil((r) => r.isFirst);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(S.t('key_saved')), backgroundColor: const Color(0xFF00C853)),
+    );
+  }
+
+  Future<bool> _hasInternet() async {
+    try {
+      final host = 'clients3' '.google.com';
+      final res = await http.get(Uri.https(host, '/generate_204')).timeout(const Duration(seconds: 4));
+      return res.statusCode == 204 || res.statusCode == 200;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  void _openAuthDialog() {
+    _keyCtrl.text = savedApiKey.value;
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: const Color(0xFF181B20),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.fromLTRB(24, 24, 24, MediaQuery.of(ctx).viewInsets.bottom + 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(S.t('step_title'), style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 10),
+            Text(S.t('step_desc'), style: const TextStyle(fontSize: 14, color: Colors.white70, height: 1.4)),
+            const SizedBox(height: 18),
+            SizedBox(
+              height: 52,
+              child: ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF1A73E8), foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+                onPressed: () {
+                  final studioUri = Uri.https('aistudio' '.google.com', '/apikey');
+                  launchUrl(studioUri, mode: LaunchMode.externalApplication);
+                },
+                icon: const Icon(Icons.open_in_new_rounded),
+                label: Text(S.t('open_google'), style: const TextStyle(fontWeight: FontWeight.bold)),
+              ),
+            ),
+            const SizedBox(height: 14),
+            TextField(
+              controller: _keyCtrl,
+              decoration: InputDecoration(
+                hintText: S.t('paste_hint'),
+                filled: true,
+                fillColor: Colors.black38,
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+            ),
+            const SizedBox(height: 12),
+            SizedBox(
+              height: 50,
+              child: ElevatedButton(
+                style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF00C853), foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+                onPressed: () => _saveKey(_keyCtrl.text),
+                child: Text(S.t('save_key'), style: const TextStyle(fontWeight: FontWeight.bold)),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _keyCtrl.dispose();
+    super.dispose();
+  }
   @override
   Widget build(BuildContext context) {
     return ValueListenableBuilder<String>(
@@ -343,9 +465,15 @@ class _CameraScreenState extends State<CameraScreen> with WidgetsBindingObserver
 
   Future<void> _initCam(int index) async {
     final prev = _controller;
-    final cam = CameraController(cameras[index], ResolutionPreset.max, enableAudio: false);
     await prev?.dispose();
-    await cam.initialize();
+    CameraController cam = CameraController(cameras[index], ResolutionPreset.veryHigh, enableAudio: false);
+    try {
+      await cam.initialize();
+    } catch (_) {
+      await cam.dispose();
+      cam = CameraController(cameras[index], ResolutionPreset.high, enableAudio: false);
+      await cam.initialize();
+    }
     _minZoom = await cam.getMinZoomLevel();
     _maxZoom = await cam.getMaxZoomLevel();
     _zoom = _minZoom;
@@ -361,6 +489,13 @@ class _CameraScreenState extends State<CameraScreen> with WidgetsBindingObserver
     try {
       final pro = await enhanceWithUserAI(raw, source);
       if (!mounted) return;
+      if (pro == null) {
+        setState(() => _isBusy = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(S.t('ai_err')), backgroundColor: Colors.redAccent),
+        );
+        return;
+      }
       await Navigator.pushReplacement(
         context,
         MaterialPageRoute(builder: (_) => ResultScreen(originalBytes: raw, proBytes: pro)),
@@ -402,7 +537,6 @@ class _CameraScreenState extends State<CameraScreen> with WidgetsBindingObserver
     _controller?.dispose();
     super.dispose();
   }
-
 
   @override
   Widget build(BuildContext context) {
@@ -514,28 +648,25 @@ class _CameraScreenState extends State<CameraScreen> with WidgetsBindingObserver
   }
 }
 
-Future<Uint8List> enhanceWithUserAI(Uint8List rawBytes, PhotoSourceType source) async {
+Future<Uint8List?> enhanceWithUserAI(Uint8List rawBytes, PhotoSourceType source) async {
   final decoded = img.decodeImage(rawBytes);
-  if (decoded == null) return rawBytes;
+  if (decoded == null) return null;
   img.Image work = img.bakeOrientation(decoded);
   if (source == PhotoSourceType.frontCam) work = img.flipHorizontal(work);
-  final preparedBytes = Uint8List.fromList(img.encodeJpg(work, quality: 96));
+
+  if (work.width > 2048 || work.height > 2048) {
+    work = work.width >= work.height
+        ? img.copyResize(work, width: 2048)
+        : img.copyResize(work, height: 2048);
+  }
+  final preparedBytes = Uint8List.fromList(img.encodeJpg(work, quality: 95));
 
   final key = savedApiKey.value.trim();
-  if (key.isEmpty) return preparedBytes;
-
-  final lensRule = source == PhotoSourceType.frontCam
-      ? 'Front selfie portrait: preserve 100% natural facial identity and skin texture without warping.'
-      : 'Rear camera capture: maximize edge crispness, dynamic range, and optical clarity.';
-
-  final prompt = 'Enhance this photo to look like an iPhone 18 Pro Max flagship camera shot. '
-      'Remove lens haze and glare, restore deep pure blacks, balance highlights and dark shadows, '
-      'increase micro-sharpness and clarity, and make colors rich, vivid, and natural. '
-      '$lensRule Strictly zero geometric distortion: keep every face, body proportion, and object shape 100% identical.';
+  if (key.isEmpty) return null;
 
   try {
     final host = 'generativelanguage' '.googleapis.com';
-    final path = '/v1beta/models/gemini-2.0-flash-exp-image-generation:generateContent';
+    final path = '/v1beta/models/gemini-2.5-flash-image:generateContent';
     final uri = Uri.https(host, path, {'key': key});
     final resp = await http.post(
       uri,
@@ -544,14 +675,14 @@ Future<Uint8List> enhanceWithUserAI(Uint8List rawBytes, PhotoSourceType source) 
         'contents': [
           {
             'parts': [
-              {'text': prompt},
+              {'text': S.t('ai_prompt')},
               {'inlineData': {'mimeType': 'image/jpeg', 'data': base64Encode(preparedBytes)}}
             ]
           }
         ],
         'generationConfig': {'responseModalities': ['IMAGE']}
       }),
-    ).timeout(const Duration(seconds: 45));
+    ).timeout(const Duration(seconds: 60));
 
     if (resp.statusCode == 200) {
       final json = jsonDecode(resp.body);
@@ -564,8 +695,9 @@ Future<Uint8List> enhanceWithUserAI(Uint8List rawBytes, PhotoSourceType source) 
       }
     }
   } catch (_) {}
-  return preparedBytes;
+  return null;
 }
+
 class ResultScreen extends StatefulWidget {
   final Uint8List originalBytes;
   final Uint8List proBytes;
