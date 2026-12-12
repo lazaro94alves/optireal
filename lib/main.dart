@@ -176,7 +176,6 @@ class OptiRealApp extends StatelessWidget {
     );
   }
 }
-
 class WelcomeScreen extends StatefulWidget {
   const WelcomeScreen({super.key});
   @override
@@ -537,7 +536,7 @@ class _CameraScreenState extends State<CameraScreen> with WidgetsBindingObserver
       if (pro == null) {
         setState(() => _isBusy = false);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(S.t('ai_err')), backgroundColor: Colors.redAccent),
+          SnackBar(content: Text('${S.t('ai_err')}$lastAiError'), backgroundColor: Colors.redAccent),
         );
         return;
       }
@@ -582,7 +581,6 @@ class _CameraScreenState extends State<CameraScreen> with WidgetsBindingObserver
     _controller?.dispose();
     super.dispose();
   }
-
   @override
   Widget build(BuildContext context) {
     if (_controller == null || !_controller!.value.isInitialized) {
@@ -693,53 +691,67 @@ class _CameraScreenState extends State<CameraScreen> with WidgetsBindingObserver
   }
 }
 
+String lastAiError = '';
+
 Future<Uint8List?> enhanceWithUserAI(Uint8List rawBytes, PhotoSourceType source) async {
+  lastAiError = '';
   final decoded = img.decodeImage(rawBytes);
   if (decoded == null) return null;
   img.Image work = img.bakeOrientation(decoded);
   if (source == PhotoSourceType.frontCam) work = img.flipHorizontal(work);
 
-  if (work.width > 2048 || work.height > 2048) {
+  if (work.width > 1600 || work.height > 1600) {
     work = work.width >= work.height
-        ? img.copyResize(work, width: 2048)
-        : img.copyResize(work, height: 2048);
+        ? img.copyResize(work, width: 1600)
+        : img.copyResize(work, height: 1600);
   }
-  final preparedBytes = Uint8List.fromList(img.encodeJpg(work, quality: 95));
+  final preparedBytes = Uint8List.fromList(img.encodeJpg(work, quality: 92));
 
   final key = savedApiKey.value.trim();
   if (key.isEmpty) return null;
 
-  try {
-    final host = 'generativelanguage' '.googleapis.com';
-    final path = '/v1beta/models/gemini-2.5-flash-image:generateContent';
-    final uri = Uri.https(host, path, {'key': key});
-    final resp = await http.post(
-      uri,
-      headers: {'Content-Type': 'application/json'},
-      body: jsonEncode({
-        'contents': [
-          {
-            'parts': [
-              {'text': S.t('ai_prompt')},
-              {'inlineData': {'mimeType': 'image/jpeg', 'data': base64Encode(preparedBytes)}}
-            ]
-          }
-        ],
-        'generationConfig': {'responseModalities': ['IMAGE']}
-      }),
-    ).timeout(const Duration(seconds: 60));
+  final models = [
+    'gemini-2.5-flash-image',
+    'gemini-2.0-flash-exp-image-generation',
+  ];
 
-    if (resp.statusCode == 200) {
-      final json = jsonDecode(resp.body);
-      final parts = json['candidates']?[0]?['content']?['parts'] as List?;
-      if (parts != null) {
-        for (final p in parts) {
-          final b64 = p['inlineData']?['data'];
-          if (b64 is String && b64.isNotEmpty) return base64Decode(b64);
+  for (final model in models) {
+    try {
+      final host = 'generativelanguage' '.googleapis.com';
+      final path = '/v1beta/models/$model:generateContent';
+      final uri = Uri.https(host, path, {'key': key});
+      final resp = await http.post(
+        uri,
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'contents': [
+            {
+              'parts': [
+                {'text': S.t('ai_prompt')},
+                {'inlineData': {'mimeType': 'image/jpeg', 'data': base64Encode(preparedBytes)}}
+              ]
+            }
+          ],
+          'generationConfig': {'responseModalities': ['TEXT', 'IMAGE']}
+        }),
+      ).timeout(const Duration(seconds: 60));
+
+      if (resp.statusCode == 200) {
+        final json = jsonDecode(resp.body);
+        final parts = json['candidates']?[0]?['content']?['parts'] as List?;
+        if (parts != null) {
+          for (final p in parts) {
+            final b64 = p['inlineData']?['data'];
+            if (b64 is String && b64.isNotEmpty) return base64Decode(b64);
+          }
         }
+      } else {
+        lastAiError = ' (${resp.statusCode})';
       }
+    } catch (_) {
+      lastAiError = ' (Timeout)';
     }
-  } catch (_) {}
+  }
   return null;
 }
 
