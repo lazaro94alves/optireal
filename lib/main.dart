@@ -58,9 +58,9 @@ class S {
         'open_cam': 'ABRIR CÂMERA',
         'need_ai': 'Ative sua IA grátis acima para liberar a câmera',
         'step_title': 'Ativação Única e Gratuita',
-        'step_desc': '1. Toque em "Abrir Google IA", crie e copie sua chave.\n2. Volte aqui: o OptiReal salva sozinho para sempre!',
+        'step_desc': '1. Na página do Google, toque em "Criar chave de API" (ou copie a chave que já aparece).\n2. Volte aqui: o OptiReal detecta sozinho ou toque no botão de colar!',
         'open_google': '1. ABRIR GOOGLE IA',
-        'paste_hint': 'Ou cole sua chave (AIza...) aqui',
+        'paste_hint': 'Cole sua chave do Google aqui',
         'save_key': '2. CONFIRMAR E LIBERAR',
         'key_saved': 'IA autorizada e salva para sempre!',
         'no_net': 'Conecte-se à internet para usar o OptiReal.',
@@ -82,7 +82,7 @@ class S {
         'saved_msg': 'Foto HD salva na pasta OptiReal!',
         'ad_msg': 'Assista ao vídeo até o fim para salvar em HD.',
         'no_cam': 'Câmera indisponível neste aparelho',
-        'ai_prompt': 'Dar mais cor, nitidez, claridade, um aspecto de foto profissional, imagem inspirada na câmera do iPhone 18 Pro Max, em Full HD 4K e sem distorcer absolutamente nada na imagem.',
+        'ai_prompt': 'Dar mais cor, nitidez, claridade, um aspecto de foto profissional, imagem inspirada na câmera do iPhone 18 Pro Max, em Full HD 4K e sem distorcer absolutamente nada na imagem. REGRA ESTRITA: Nunca invente, adicione, remova ou modifique nenhum rosto, expressão, objeto ou detalhe pequeno mesmo em áreas com pouco foco ou distantes; apenas melhore a luz, cor e nitidez real do que já existe.',
       },
       'en': {
         'subtitle': 'True Sharpness & Vivid Colors',
@@ -91,9 +91,9 @@ class S {
         'open_cam': 'OPEN CAMERA',
         'need_ai': 'Activate your free AI above to unlock the camera',
         'step_title': 'One-Time Free Activation',
-        'step_desc': '1. Tap "Open Google AI", create and copy your key.\n2. Come back here: OptiReal saves it automatically forever!',
+        'step_desc': '1. On the Google page, tap "Create API key" (or copy the key already shown).\n2. Come back here: OptiReal detects it automatically or tap paste!',
         'open_google': '1. OPEN GOOGLE AI',
-        'paste_hint': 'Or paste your key (AIza...) here',
+        'paste_hint': 'Paste your Google key here',
         'save_key': '2. CONFIRM & UNLOCK',
         'key_saved': 'AI authorized and saved forever!',
         'no_net': 'Connect to the internet to use OptiReal.',
@@ -115,7 +115,7 @@ class S {
         'saved_msg': 'HD photo saved to OptiReal folder!',
         'ad_msg': 'Watch the full video to save in HD.',
         'no_cam': 'Camera unavailable on this device',
-        'ai_prompt': 'Give more color, sharpness, clarity, a professional photo look, image inspired by the iPhone 18 Pro Max camera, in Full HD 4K and without distorting anything at all in the image.',
+        'ai_prompt': 'Give more color, sharpness, clarity, a professional photo look, image inspired by the iPhone 18 Pro Max camera, in Full HD 4K and without distorting anything at all in the image. STRICT RULE: Never invent, add, remove, or alter any face, expression, object, or small detail even in out-of-focus or distant areas; only enhance real light, color, and sharpness of what already exists.',
       },
       'es': {
         'subtitle': 'Nitidez Real y Colores Vivos',
@@ -124,9 +124,9 @@ class S {
         'open_cam': 'ABRIR CÁMARA',
         'need_ai': 'Activa tu IA gratis arriba para liberar la cámara',
         'step_title': 'Activación Única y Gratuita',
-        'step_desc': '1. Toca "Abrir Google IA", crea y copia tu clave.\n2. Vuelve aquí: ¡OptiReal la guarda sola para siempre!',
+        'step_desc': '1. En la página de Google, toca "Crear clave de API" (o copia la clave que ya aparece).\n2. Vuelve aquí: ¡OptiReal la detecta sola o toca pegar!',
         'open_google': '1. ABRIR GOOGLE IA',
-        'paste_hint': 'O pega tu clave (AIza...) aquí',
+        'paste_hint': 'Pega tu clave de Google aquí',
         'save_key': '2. CONFIRMAR Y LIBERAR',
         'key_saved': '¡IA autorizada y guardada para siempre!',
         'no_net': 'Conéctate a internet para usar OptiReal.',
@@ -148,7 +148,7 @@ class S {
         'saved_msg': '¡Foto HD guardada en la carpeta OptiReal!',
         'ad_msg': 'Mira el video completo para guardar en HD.',
         'no_cam': 'Cámara no disponible en este dispositivo',
-        'ai_prompt': 'Dar más color, nitidez, claridad, un aspecto de foto profesional, imagen inspirada en la cámara del iPhone 18 Pro Max, en Full HD 4K y sin distorsionar absolutamente nada en la imagen.',
+        'ai_prompt': 'Dar más color, nitidez, claridad, un aspecto de foto profesional, imagen inspirada en la cámara del iPhone 18 Pro Max, en Full HD 4K y sin distorsionar absolutamente nada en la imagen. REGLA ESTRICTA: Nunca inventes, agregues, elimines ni modifiques ningún rostro, expresión, objeto o detalle pequeño incluso en zonas desenfocadas o lejanas; solo mejora la luz, el color y la nitidez real de lo que ya existe.',
       },
     };
     return data[appLang.value]?[key] ?? data['en']![key]!;
@@ -170,7 +170,6 @@ class OptiRealApp extends StatelessWidget {
     );
   }
 }
-
 class WelcomeScreen extends StatefulWidget {
   const WelcomeScreen({super.key});
   @override
@@ -196,16 +195,22 @@ class _WelcomeScreenState extends State<WelcomeScreen> with WidgetsBindingObserv
   Future<void> _autoDetectClipboardKey() async {
     try {
       final clip = await Clipboard.getData(Clipboard.kTextPlain);
-      final text = clip?.text?.trim() ?? '';
-      if (text.startsWith('AIza') && text.length > 25) {
+      final text = clip?.text?.trim().replaceAll(' ', '') ?? '';
+      if (text.length >= 25 && !text.contains('\n')) {
         await _saveKey(text);
       }
     } catch (_) {}
   }
 
   Future<void> _saveKey(String raw) async {
-    final key = raw.trim();
-    if (!key.startsWith('AIza') || key.length < 25) return;
+    final key = raw.trim().replaceAll(' ', '');
+    if (key.length < 20) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Cole a chave completa antes de confirmar.'), backgroundColor: Colors.redAccent),
+      );
+      return;
+    }
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('user_gemini_key', key);
     savedApiKey.value = key;
@@ -256,14 +261,32 @@ class _WelcomeScreenState extends State<WelcomeScreen> with WidgetsBindingObserv
               ),
             ),
             const SizedBox(height: 14),
-            TextField(
-              controller: _keyCtrl,
-              decoration: InputDecoration(
-                hintText: S.t('paste_hint'),
-                filled: true,
-                fillColor: Colors.black38,
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-              ),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _keyCtrl,
+                    decoration: InputDecoration(
+                      hintText: S.t('paste_hint'),
+                      filled: true,
+                      fillColor: Colors.black38,
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                SizedBox(
+                  height: 56,
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(backgroundColor: Colors.white12, foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+                    onPressed: () async {
+                      final clip = await Clipboard.getData(Clipboard.kTextPlain);
+                      if (clip?.text != null) _keyCtrl.text = clip!.text!.trim();
+                    },
+                    child: const Icon(Icons.content_paste_rounded),
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: 12),
             SizedBox(
@@ -286,6 +309,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> with WidgetsBindingObserv
     _keyCtrl.dispose();
     super.dispose();
   }
+
   @override
   Widget build(BuildContext context) {
     return ValueListenableBuilder<String>(
@@ -537,6 +561,7 @@ class _CameraScreenState extends State<CameraScreen> with WidgetsBindingObserver
     _controller?.dispose();
     super.dispose();
   }
+
 
   @override
   Widget build(BuildContext context) {
