@@ -1,22 +1,33 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:camera/camera.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:image/image.dart' as img;
 import 'package:saver_gallery/saver_gallery.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:sensors_plus/sensors_plus.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:http/http.dart' as http;
 
 List<CameraDescription> cameras = [];
-final ValueNotifier<String> appLang = ValueNotifier<String>('pt');
+final ValueNotifier<String> appLang = ValueNotifier<String>('en');
+final ValueNotifier<String> savedApiKey = ValueNotifier<String>('');
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final sysLang = ui.PlatformDispatcher.instance.locale.languageCode;
-  appLang.value = (sysLang == 'pt' || sysLang == 'es') ? sysLang : 'en';
+  const supported = ['pt', 'en', 'es', 'fr', 'de', 'it', 'hi', 'ar', 'ru', 'ja', 'ko'];
+  appLang.value = supported.contains(sysLang) ? sysLang : 'en';
+
+  final prefs = await SharedPreferences.getInstance();
+  savedApiKey.value = prefs.getString('user_gemini_key') ?? '';
+
   _initConsentAndAds();
   try {
     cameras = await availableCameras();
@@ -37,18 +48,27 @@ void _initConsentAndAds() {
     (_) => MobileAds.instance.initialize(),
   );
 }
-
 class S {
   static String t(String key) {
     const data = {
       'pt': {
         'subtitle': 'Nitidez Real & Cores Vivas',
+        'auth_ai': 'AUTORIZAR MINHA IA GRÁTIS',
+        'ai_ready': 'IA GRÁTIS CONECTADA ✓',
         'open_cam': 'ABRIR CÂMERA',
+        'need_ai': 'Ative sua IA grátis acima para liberar a câmera',
+        'step_title': 'Ativação Única e Gratuita',
+        'step_desc': '1. Toque em "Abrir Google IA", crie e copie sua chave.\n2. Volte aqui: o OptiReal salva sozinho para sempre!',
+        'open_google': '1. ABRIR GOOGLE IA',
+        'paste_hint': 'Ou cole sua chave (AIza...) aqui',
+        'save_key': '2. CONFIRMAR E LIBERAR',
+        'key_saved': 'IA autorizada e salva para sempre!',
+        'no_net': 'Conecte-se à internet para usar o OptiReal.',
         'version': 'Câmera Profissional HD • Versão 1.0',
         'creator': 'Criado por Lázaro Alves',
         'steady': 'Firme',
         'moving': 'Mantenha firme',
-        'processing': 'Aplicando ótica HD sem distorção...',
+        'processing': 'Gerando imagem HD profissional sem distorção...',
         'analysis': 'ANÁLISE DE IMAGEM',
         'zoom_hint': 'Use dois dedos para dar zoom',
         'before_after': 'Antes / Depois',
@@ -64,12 +84,22 @@ class S {
       },
       'en': {
         'subtitle': 'True Sharpness & Vivid Colors',
+        'auth_ai': 'AUTHORIZE MY FREE AI',
+        'ai_ready': 'FREE AI CONNECTED ✓',
         'open_cam': 'OPEN CAMERA',
+        'need_ai': 'Activate your free AI above to unlock the camera',
+        'step_title': 'One-Time Free Activation',
+        'step_desc': '1. Tap "Open Google AI", create and copy your key.\n2. Come back here: OptiReal saves it automatically forever!',
+        'open_google': '1. OPEN GOOGLE AI',
+        'paste_hint': 'Or paste your key (AIza...) here',
+        'save_key': '2. CONFIRM & UNLOCK',
+        'key_saved': 'AI authorized and saved forever!',
+        'no_net': 'Connect to the internet to use OptiReal.',
         'version': 'Pro HD Camera • Version 1.0',
         'creator': 'Created by Lázaro Alves',
         'steady': 'Steady',
         'moving': 'Hold steady',
-        'processing': 'Applying zero-distortion HD optics...',
+        'processing': 'Generating pro HD image with zero distortion...',
         'analysis': 'IMAGE ANALYSIS',
         'zoom_hint': 'Pinch with two fingers to zoom',
         'before_after': 'Before / After',
@@ -85,12 +115,22 @@ class S {
       },
       'es': {
         'subtitle': 'Nitidez Real y Colores Vivos',
+        'auth_ai': 'AUTORIZAR MI IA GRATIS',
+        'ai_ready': 'IA GRATIS CONECTADA ✓',
         'open_cam': 'ABRIR CÁMARA',
+        'need_ai': 'Activa tu IA gratis arriba para liberar la cámara',
+        'step_title': 'Activación Única y Gratuita',
+        'step_desc': '1. Toca "Abrir Google IA", crea y copia tu clave.\n2. Vuelve aquí: ¡OptiReal la guarda sola para siempre!',
+        'open_google': '1. ABRIR GOOGLE IA',
+        'paste_hint': 'O pega tu clave (AIza...) aquí',
+        'save_key': '2. CONFIRMAR Y LIBERAR',
+        'key_saved': '¡IA autorizada y guardada para siempre!',
+        'no_net': 'Conéctate a internet para usar OptiReal.',
         'version': 'Cámara Profesional HD • Versión 1.0',
         'creator': 'Creado por Lázaro Alves',
         'steady': 'Firme',
         'moving': 'Mantén firme',
-        'processing': 'Aplicando óptica HD sin distorsión...',
+        'processing': 'Generando imagen HD profesional sin distorsión...',
         'analysis': 'ANÁLISIS DE IMAGEN',
         'zoom_hint': 'Usa dos dedos para hacer zoom',
         'before_after': 'Antes / Después',
@@ -124,85 +164,119 @@ class OptiRealApp extends StatelessWidget {
     );
   }
 }
-class WelcomeScreen extends StatelessWidget {
-  const WelcomeScreen({super.key});
-
   @override
   Widget build(BuildContext context) {
     return ValueListenableBuilder<String>(
       valueListenable: appLang,
-      builder: (_, lang, __) {
-        return Scaffold(
-          body: Container(
-            width: double.infinity,
-            decoration: const BoxDecoration(
-              gradient: RadialGradient(
-                center: Alignment(0, -0.35),
-                radius: 1.1,
-                colors: [Color(0xFF282C30), Color(0xFF0E1012)],
-              ),
-            ),
-            child: SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 20),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    const SizedBox(height: 12),
-                    Column(
+      builder: (_, __, ___) {
+        return ValueListenableBuilder<String>(
+          valueListenable: savedApiKey,
+          builder: (_, apiKey, __) {
+            final isReady = apiKey.isNotEmpty;
+            return Scaffold(
+              body: Container(
+                width: double.infinity,
+                decoration: const BoxDecoration(
+                  gradient: RadialGradient(
+                    center: Alignment(0, -0.35),
+                    radius: 1.1,
+                    colors: [Color(0xFF282C30), Color(0xFF0E1012)],
+                  ),
+                ),
+                child: SafeArea(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 18),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Container(
-                          width: 156,
-                          height: 156,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            border: Border.all(color: Colors.white24, width: 3),
-                            boxShadow: const [BoxShadow(color: Colors.black87, blurRadius: 24, offset: Offset(0, 10))],
-                          ),
-                          child: ClipOval(child: Image.asset('lib/image_25bf24c1.jpg', fit: BoxFit.cover)),
-                        ),
-                        const SizedBox(height: 24),
-                        const Text('OptiReal', style: TextStyle(fontSize: 40, fontWeight: FontWeight.w800, letterSpacing: 1.1)),
-                        const SizedBox(height: 6),
-                        Text(S.t('subtitle'), style: const TextStyle(fontSize: 16, color: Colors.white70)),
-                      ],
-                    ),
-                    Container(
-                      padding: const EdgeInsets.all(4),
-                      decoration: BoxDecoration(color: Colors.white10, borderRadius: BorderRadius.circular(30)),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [_langBtn('pt', 'PT'), _langBtn('en', 'EN'), _langBtn('es', 'ES')],
-                      ),
-                    ),
-                    Column(
-                      children: [
-                        SizedBox(
-                          width: double.infinity,
-                          height: 58,
-                          child: ElevatedButton.icon(
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFF00C853),
-                              foregroundColor: Colors.white,
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-                              elevation: 6,
+                        const SizedBox(height: 8),
+                        Column(
+                          children: [
+                            Container(
+                              width: 146,
+                              height: 146,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                border: Border.all(color: Colors.white24, width: 3),
+                                boxShadow: const [BoxShadow(color: Colors.black87, blurRadius: 24, offset: Offset(0, 10))],
+                              ),
+                              child: ClipOval(child: Image.asset('lib/image_25bf24c1.jpg', fit: BoxFit.cover)),
                             ),
-                            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CameraScreen())),
-                            icon: const Icon(Icons.camera_alt_rounded, size: 24),
-                            label: Text(S.t('open_cam'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, letterSpacing: 0.8)),
+                            const SizedBox(height: 20),
+                            const Text('OptiReal', style: TextStyle(fontSize: 38, fontWeight: FontWeight.w800, letterSpacing: 1.1)),
+                            const SizedBox(height: 6),
+                            Text(S.t('subtitle'), style: const TextStyle(fontSize: 15, color: Colors.white70)),
+                          ],
+                        ),
+                        Container(
+                          padding: const EdgeInsets.all(4),
+                          decoration: BoxDecoration(color: Colors.white10, borderRadius: BorderRadius.circular(30)),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [_langBtn('pt', 'PT'), _langBtn('en', 'EN'), _langBtn('es', 'ES')],
                           ),
                         ),
-                        const SizedBox(height: 16),
-                        Text(S.t('version'), style: const TextStyle(fontSize: 12, color: Colors.white54)),
-                        const SizedBox(height: 2),
-                        Text(S.t('creator'), style: const TextStyle(fontSize: 12, color: Colors.white70, fontWeight: FontWeight.w600)),
+                        Column(
+                          children: [
+                            SizedBox(
+                              width: double.infinity,
+                              height: 54,
+                              child: ElevatedButton.icon(
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: isReady ? const Color(0xFF1F2937) : const Color(0xFF1A73E8),
+                                  foregroundColor: Colors.white,
+                                  side: BorderSide(color: isReady ? const Color(0xFF00E676) : Colors.amber, width: 1.5),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                                ),
+                                onPressed: _openAuthDialog,
+                                icon: Icon(isReady ? Icons.verified_rounded : Icons.auto_awesome_rounded, color: isReady ? const Color(0xFF00E676) : Colors.amber),
+                                label: Text(isReady ? S.t('ai_ready') : S.t('auth_ai'), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            SizedBox(
+                              width: double.infinity,
+                              height: 58,
+                              child: ElevatedButton.icon(
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: isReady ? const Color(0xFF00C853) : Colors.white12,
+                                  foregroundColor: isReady ? Colors.white : Colors.white38,
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                                ),
+                                onPressed: () async {
+                                  if (!isReady) {
+                                    _openAuthDialog();
+                                    return;
+                                  }
+                                  if (!await _hasInternet()) {
+                                    if (!context.mounted) return;
+                                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(S.t('no_net')), backgroundColor: Colors.redAccent));
+                                    return;
+                                  }
+                                  if (!context.mounted) return;
+                                  Navigator.push(context, MaterialPageRoute(builder: (_) => const CameraScreen()));
+                                },
+                                icon: Icon(isReady ? Icons.camera_alt_rounded : Icons.lock_rounded, size: 24),
+                                label: Text(S.t('open_cam'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, letterSpacing: 0.8)),
+                              ),
+                            ),
+                            if (!isReady) ...[
+                              const SizedBox(height: 8),
+                              Text(S.t('need_ai'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, color: Colors.amber)),
+                            ],
+                            const SizedBox(height: 14),
+                            Text(S.t('version'), style: const TextStyle(fontSize: 12, color: Colors.white54)),
+                            const SizedBox(height: 2),
+                            Text(S.t('creator'), style: const TextStyle(fontSize: 12, color: Colors.white70, fontWeight: FontWeight.w600)),
+                          ],
+                        ),
                       ],
                     ),
-                  ],
+                  ),
                 ),
               ),
-            ),
-          ),
+            );
+          },
         );
       },
     );
@@ -269,7 +343,7 @@ class _CameraScreenState extends State<CameraScreen> with WidgetsBindingObserver
 
   Future<void> _initCam(int index) async {
     final prev = _controller;
-    final cam = CameraController(cameras[index], ResolutionPreset.high, enableAudio: false);
+    final cam = CameraController(cameras[index], ResolutionPreset.max, enableAudio: false);
     await prev?.dispose();
     await cam.initialize();
     _minZoom = await cam.getMinZoomLevel();
@@ -281,11 +355,11 @@ class _CameraScreenState extends State<CameraScreen> with WidgetsBindingObserver
       _camIdx = index;
     });
   }
+
   Future<void> _processPhoto(Uint8List raw, PhotoSourceType source) async {
     setState(() => _isBusy = true);
-    await Future.delayed(const Duration(milliseconds: 50));
     try {
-      final pro = processOptiReal(raw, source);
+      final pro = await enhanceWithUserAI(raw, source);
       if (!mounted) return;
       await Navigator.pushReplacement(
         context,
@@ -328,6 +402,7 @@ class _CameraScreenState extends State<CameraScreen> with WidgetsBindingObserver
     _controller?.dispose();
     super.dispose();
   }
+
 
   @override
   Widget build(BuildContext context) {
@@ -425,7 +500,10 @@ class _CameraScreenState extends State<CameraScreen> with WidgetsBindingObserver
                   children: [
                     const CircularProgressIndicator(color: Color(0xFF00C853)),
                     const SizedBox(height: 16),
-                    Text(S.t('processing'), style: const TextStyle(fontSize: 15)),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 24),
+                      child: Text(S.t('processing'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 15)),
+                    ),
                   ],
                 ),
               ),
@@ -435,52 +513,59 @@ class _CameraScreenState extends State<CameraScreen> with WidgetsBindingObserver
     );
   }
 }
-Uint8List processOptiReal(Uint8List rawBytes, PhotoSourceType source) {
+
+Future<Uint8List> enhanceWithUserAI(Uint8List rawBytes, PhotoSourceType source) async {
   final decoded = img.decodeImage(rawBytes);
   if (decoded == null) return rawBytes;
   img.Image work = img.bakeOrientation(decoded);
   if (source == PhotoSourceType.frontCam) work = img.flipHorizontal(work);
+  final preparedBytes = Uint8List.fromList(img.encodeJpg(work, quality: 96));
 
-  if (work.width > 2400 || work.height > 2400) {
-    work = work.width >= work.height
-        ? img.copyResize(work, width: 2400)
-        : img.copyResize(work, height: 2400);
-  }
+  final key = savedApiKey.value.trim();
+  if (key.isEmpty) return preparedBytes;
 
-  final double sharp = source == PhotoSourceType.rearCam ? 0.52 : (source == PhotoSourceType.frontCam ? 0.26 : 0.38);
-  final double vib = source == PhotoSourceType.rearCam ? 0.24 : (source == PhotoSourceType.frontCam ? 0.16 : 0.20);
-  final double lift = source == PhotoSourceType.rearCam ? 0.035 : (source == PhotoSourceType.frontCam ? 0.055 : 0.04);
-  final double mix = source == PhotoSourceType.rearCam ? 0.38 : (source == PhotoSourceType.frontCam ? 0.24 : 0.30);
+  final lensRule = source == PhotoSourceType.frontCam
+      ? 'Front selfie portrait: preserve 100% natural facial identity and skin texture without warping.'
+      : 'Rear camera capture: maximize edge crispness, dynamic range, and optical clarity.';
 
-  final blurred = img.gaussianBlur(work.clone(), radius: 1);
-  for (int y = 0; y < work.height; y++) {
-    for (int x = 0; x < work.width; x++) {
-      final p = work.getPixel(x, y);
-      final b = blurred.getPixel(x, y);
-      double r = _curve((p.r + (p.r - b.r) * sharp) / 255.0, lift, mix) * 255.0;
-      double g = _curve((p.g + (p.g - b.g) * sharp) / 255.0, lift, mix) * 255.0;
-      double bl = _curve((p.b + (p.b - b.b) * sharp) / 255.0, lift, mix) * 255.0;
-      final maxC = math.max(r, math.max(g, bl));
-      final minC = math.min(r, math.min(g, bl));
-      final sat = maxC == 0 ? 0.0 : (maxC - minC) / maxC;
-      final skin = (r > g && g > bl) ? 0.65 : 1.0;
-      final boost = 1.0 + (vib * (1.0 - sat) * skin);
-      final avg = (r + g + bl) / 3.0;
-      r = (avg + (r - avg) * boost) * 1.015;
-      g = avg + (g - avg) * boost;
-      bl = (avg + (bl - avg) * boost) * 0.985;
-      work.setPixelRgb(x, y, r.clamp(0, 255).toInt(), g.clamp(0, 255).toInt(), bl.clamp(0, 255).toInt());
+  final prompt = 'Enhance this photo to look like an iPhone 18 Pro Max flagship camera shot. '
+      'Remove lens haze and glare, restore deep pure blacks, balance highlights and dark shadows, '
+      'increase micro-sharpness and clarity, and make colors rich, vivid, and natural. '
+      '$lensRule Strictly zero geometric distortion: keep every face, body proportion, and object shape 100% identical.';
+
+  try {
+    final host = 'generativelanguage' '.googleapis.com';
+    final path = '/v1beta/models/gemini-2.0-flash-exp-image-generation:generateContent';
+    final uri = Uri.https(host, path, {'key': key});
+    final resp = await http.post(
+      uri,
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({
+        'contents': [
+          {
+            'parts': [
+              {'text': prompt},
+              {'inlineData': {'mimeType': 'image/jpeg', 'data': base64Encode(preparedBytes)}}
+            ]
+          }
+        ],
+        'generationConfig': {'responseModalities': ['IMAGE']}
+      }),
+    ).timeout(const Duration(seconds: 45));
+
+    if (resp.statusCode == 200) {
+      final json = jsonDecode(resp.body);
+      final parts = json['candidates']?[0]?['content']?['parts'] as List?;
+      if (parts != null) {
+        for (final p in parts) {
+          final b64 = p['inlineData']?['data'];
+          if (b64 is String && b64.isNotEmpty) return base64Decode(b64);
+        }
+      }
     }
-  }
-  return Uint8List.fromList(img.encodeJpg(work, quality: 98));
+  } catch (_) {}
+  return preparedBytes;
 }
-
-double _curve(double v, double lift, double mix) {
-  final c = v.clamp(0.0, 1.0);
-  final l = c < 0.5 ? c + lift * (1.0 - (c * 2.0)) : c;
-  return (l * l * (3.0 - 2.0 * l)) * mix + l * (1.0 - mix);
-}
-
 class ResultScreen extends StatefulWidget {
   final Uint8List originalBytes;
   final Uint8List proBytes;
@@ -516,10 +601,17 @@ class _ResultScreenState extends State<ResultScreen> {
     if (_isSaving || _isSaved) return;
     setState(() => _isSaving = true);
     try {
-      await SaverGallery.saveImage(widget.proBytes, fileName: 'OptiReal_${DateTime.now().millisecondsSinceEpoch}.jpg', androidRelativePath: 'Pictures/OptiReal', skipIfExists: false);
+      await SaverGallery.saveImage(
+        widget.proBytes,
+        fileName: 'OptiReal_${DateTime.now().millisecondsSinceEpoch}.jpg',
+        androidRelativePath: 'Pictures/OptiReal',
+        skipIfExists: false,
+      );
       if (!mounted) return;
       setState(() => _isSaved = true);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(S.t('saved_msg')), backgroundColor: const Color(0xFF00C853)));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(S.t('saved_msg')), backgroundColor: const Color(0xFF00C853)),
+      );
     } finally {
       if (mounted) setState(() => _isSaving = false);
     }
@@ -607,7 +699,13 @@ class _ResultScreenState extends State<ResultScreen> {
                   InteractiveViewer(
                     minScale: 1.0,
                     maxScale: 6.0,
-                    child: Center(child: Image.memory(_showOriginal ? widget.originalBytes : widget.proBytes, fit: BoxFit.contain, gaplessPlayback: true)),
+                    child: Center(
+                      child: Image.memory(
+                        _showOriginal ? widget.originalBytes : widget.proBytes,
+                        fit: BoxFit.contain,
+                        gaplessPlayback: true,
+                      ),
+                    ),
                   ),
                   Positioned(
                     top: 12,
