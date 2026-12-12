@@ -20,6 +20,7 @@ jobs:
           channel: 'stable'
       - run: flutter create --org com.lazaro --project-name optireal .
       - run: |
+          sed -i 's/gradle-8.3-all.zip/gradle-8.4-all.zip/g' android/gradle/wrapper/gradle-wrapper.properties || true
           sed -i 's/8.1.0/8.3.0/g' android/settings.gradle || true
           sed -i 's/8.1.0/8.3.0/g' android/settings.gradle.kts || true
           sed -i 's|<application|<uses-permission android:name="android.permission.CAMERA"/><uses-feature android:name="android.hardware.camera" android:required="false"/><uses-permission android:name="android.permission.INTERNET"/><application|' android/app/src/main/AndroidManifest.xml
