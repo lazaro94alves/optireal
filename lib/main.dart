@@ -71,12 +71,12 @@ class S {
         'creator': 'Criado por Lázaro Alves',
         'steady': 'Firme',
         'moving': 'Mantenha firme',
-        'processing': 'Gerando imagem Full HD 4K sem distorção...',
-        'analysis': 'ANÁLISIS DE IMAGEM',
+        'processing': 'IA analisando luz e aplicando acabamento HD profissional...',
+        'analysis': 'ANÁLISE DE IMAGEM',
         'zoom_hint': 'Use dois dedos para dar zoom',
         'before_after': 'Antes / Depois',
         'original_tag': 'Original',
-        'pro_tag': 'OptiReal 4K',
+        'pro_tag': 'OptiReal HD',
         'discard': 'DESCARTAR',
         'save_hd': 'SALVAR EM HD',
         'saving': 'SALVANDO...',
@@ -84,7 +84,7 @@ class S {
         'saved_msg': 'Foto HD salva na pasta OptiReal!',
         'ad_msg': 'Assista ao vídeo até o fim para salvar em HD.',
         'no_cam': 'Câmera indisponível neste aparelho',
-        'ai_prompt': 'Dar mais cor, nitidez, claridade, um aspecto de foto profissional, imagem inspirada na câmera do iPhone 18 Pro Max, em Full HD 4K e sem distorcer absolutamente nada na imagem. REGRA ESTRITA: Nunca invente, adicione, remova ou modifique nenhum rosto, expressão, objeto ou detalhe pequeno mesmo em áreas com pouco foco ou distantes; apenas melhore a luz, cor e nitidez real do que já existe.',
+        'ai_prompt': 'Analise esta foto para dar mais cor, nitidez, claridade e aspecto de câmera profissional (estilo iPhone 18 Pro Max) sem distorcer nada. Responda APENAS um JSON puro neste formato exato: {"blackCut": 12, "whiteCut": 244, "shadowLift": 0.25, "contrast": 1.18, "saturation": 1.22, "sharpness": 0.55, "warmth": 4} usando valores entre: blackCut (0 a 28), whiteCut (228 a 255), shadowLift (0.0 a 0.45), contrast (1.05 a 1.35), saturation (1.05 a 1.35), sharpness (0.25 a 0.85), warmth (-10 a 15).',
       },
       'en': {
         'subtitle': 'True Sharpness & Vivid Colors',
@@ -106,12 +106,12 @@ class S {
         'creator': 'Created by Lázaro Alves',
         'steady': 'Steady',
         'moving': 'Hold steady',
-        'processing': 'Generating Full HD 4K image with zero distortion...',
+        'processing': 'AI analyzing light and applying pro HD finish...',
         'analysis': 'IMAGE ANALYSIS',
         'zoom_hint': 'Pinch with two fingers to zoom',
         'before_after': 'Before / After',
         'original_tag': 'Original',
-        'pro_tag': 'OptiReal 4K',
+        'pro_tag': 'OptiReal HD',
         'discard': 'DISCARD',
         'save_hd': 'SAVE IN HD',
         'saving': 'SAVING...',
@@ -119,7 +119,7 @@ class S {
         'saved_msg': 'HD photo saved to OptiReal folder!',
         'ad_msg': 'Watch the full video to save in HD.',
         'no_cam': 'Camera unavailable on this device',
-        'ai_prompt': 'Give more color, sharpness, clarity, a professional photo look, image inspired by the iPhone 18 Pro Max camera, in Full HD 4K and without distorting anything at all in the image. STRICT RULE: Never invent, add, remove, or alter any face, expression, object, or small detail even in out-of-focus or distant areas; only enhance real light, color, and sharpness of what already exists.',
+        'ai_prompt': 'Analyze this photo to give more color, sharpness, clarity, and professional camera look (iPhone 18 Pro Max style) without distorting anything. Reply ONLY raw JSON in this exact format: {"blackCut": 12, "whiteCut": 244, "shadowLift": 0.25, "contrast": 1.18, "saturation": 1.22, "sharpness": 0.55, "warmth": 4} using values within: blackCut (0 to 28), whiteCut (228 to 255), shadowLift (0.0 to 0.45), contrast (1.05 to 1.35), saturation (1.05 to 1.35), sharpness (0.25 to 0.85), warmth (-10 to 15).',
       },
       'es': {
         'subtitle': 'Nitidez Real y Colores Vivos',
@@ -141,12 +141,12 @@ class S {
         'creator': 'Creado por Lázaro Alves',
         'steady': 'Firme',
         'moving': 'Mantén firme',
-        'processing': 'Generando imagen Full HD 4K sin distorsión...',
+        'processing': 'IA analizando luz y aplicando acabado HD profesional...',
         'analysis': 'ANÁLISIS DE IMAGEN',
         'zoom_hint': 'Usa dos dedos para hacer zoom',
         'before_after': 'Antes / Después',
         'original_tag': 'Original',
-        'pro_tag': 'OptiReal 4K',
+        'pro_tag': 'OptiReal HD',
         'discard': 'DESCARTAR',
         'save_hd': 'GUARDAR EN HD',
         'saving': 'GUARDANDO...',
@@ -154,7 +154,7 @@ class S {
         'saved_msg': '¡Foto HD guardada en la carpeta OptiReal!',
         'ad_msg': 'Mira el video completo para guardar en HD.',
         'no_cam': 'Cámara no disponible en este dispositivo',
-        'ai_prompt': 'Dar más color, nitidez, claridad, un aspecto de foto profesional, imagen inspirada en la cámara del iPhone 18 Pro Max, en Full HD 4K y sin distorsionar absolutamente nada en la imagen. REGLA ESTRICTA: Nunca inventes, agregues, elimines ni modifiques ningún rostro, expresión, objeto o detalle pequeño incluso en zonas desenfocadas o lejanas; solo mejora la luz, el color y la nitidez real de lo que ya existe.',
+        'ai_prompt': 'Analiza esta foto para dar más color, nitidez, claridad y aspecto profesional (estilo iPhone 18 Pro Max) sin distorsionar nada. Responde SOLO JSON puro en este formato exacto: {"blackCut": 12, "whiteCut": 244, "shadowLift": 0.25, "contrast": 1.18, "saturation": 1.22, "sharpness": 0.55, "warmth": 4} usando valores entre: blackCut (0 a 28), whiteCut (228 to 255), shadowLift (0.0 a 0.45), contrast (1.05 a 1.35), saturation (1.05 a 1.35), sharpness (0.25 a 0.85), warmth (-10 a 15).',
       },
     };
     return data[appLang.value]?[key] ?? data['en']![key]!;
@@ -576,7 +576,6 @@ class _CameraScreenState extends State<CameraScreen> with WidgetsBindingObserver
     super.dispose();
   }
 
-
   @override
   Widget build(BuildContext context) {
     if (_controller == null || !_controller!.value.isInitialized) {
@@ -693,68 +692,99 @@ Future<Uint8List?> enhanceWithUserAI(Uint8List rawBytes, PhotoSourceType source)
   lastAiError = '';
   final decoded = img.decodeImage(rawBytes);
   if (decoded == null) return null;
-  img.Image work = img.bakeOrientation(decoded);
-  if (source == PhotoSourceType.frontCam) work = img.flipHorizontal(work);
+  img.Image full = img.bakeOrientation(decoded);
+  if (source == PhotoSourceType.frontCam) full = img.flipHorizontal(full);
 
-  if (work.width > 1600 || work.height > 1600) {
-    work = work.width >= work.height
-        ? img.copyResize(work, width: 1600)
-        : img.copyResize(work, height: 1600);
-  }
-  final preparedBytes = Uint8List.fromList(img.encodeJpg(work, quality: 92));
+  final thumb = full.width >= full.height ? img.copyResize(full, width: 640) : img.copyResize(full, height: 640);
+  final thumbBytes = Uint8List.fromList(img.encodeJpg(thumb, quality: 80));
 
   final key = savedApiKey.value.trim();
   if (key.isEmpty) return null;
 
-  final models = [
-    'gemini-2.5-flash-image',
-    'gemini-2.0-flash-exp-image-generation',
-  ];
+  double blackCut = 12, whiteCut = 244, shadowLift = 0.25, contrast = 1.18, saturation = 1.22, sharpness = 0.55, warmth = 4;
 
-  for (final model in models) {
-    try {
-      final host = 'generativelanguage' '.googleapis.com';
-      final path = '/v1beta/models/$model:generateContent';
-      final uri = Uri.https(host, path, {'key': key});
-      final resp = await http.post(
-        uri,
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({
-          'contents': [
-            {
-              'parts': [
-                {'text': S.t('ai_prompt')},
-                {'inline_data': {'mime_type': 'image/jpeg', 'data': base64Encode(preparedBytes)}}
-              ]
-            }
-          ],
-          'generationConfig': {'responseModalities': ['TEXT', 'IMAGE']}
-        }),
-      ).timeout(const Duration(seconds: 60));
-
-      if (resp.statusCode == 200) {
-        final json = jsonDecode(resp.body);
-        final parts = json['candidates']?[0]?['content']?['parts'] as List?;
-        if (parts != null) {
-          for (final p in parts) {
-            final inline = p['inlineData'] ?? p['inline_data'];
-            final b64 = inline?['data'];
-            if (b64 is String && b64.isNotEmpty) return base64Decode(b64);
+  try {
+    final host = 'generativelanguage' '.googleapis.com';
+    final path = '/v1beta/models/gemini-2.5-flash:generateContent';
+    final uri = Uri.https(host, path, {'key': key});
+    final resp = await http.post(
+      uri,
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({
+        'contents': [
+          {
+            'parts': [
+              {'text': S.t('ai_prompt')},
+              {'inline_data': {'mime_type': 'image/jpeg', 'data': base64Encode(thumbBytes)}}
+            ]
           }
-        }
-      } else {
-        String msg = '${resp.statusCode}';
-        try {
-          final errJson = jsonDecode(resp.body);
-          if (errJson['error']?['message'] != null) msg = errJson['error']['message'];
-        } catch (_) {}
-        lastAiError = ' ($msg)';
+        ],
+      }),
+    ).timeout(const Duration(seconds: 30));
+
+    if (resp.statusCode == 200) {
+      final json = jsonDecode(resp.body);
+      final txt = json['candidates']?[0]?['content']?['parts']?[0]?['text']?.toString() ?? '';
+      final match = RegExp(r'\{[\s\S]*\}').firstMatch(txt);
+      if (match != null) {
+        final cfg = jsonDecode(match.group(0)!);
+        blackCut = (cfg['blackCut'] as num?)?.toDouble().clamp(0, 28) ?? blackCut;
+        whiteCut = (cfg['whiteCut'] as num?)?.toDouble().clamp(228, 255) ?? whiteCut;
+        shadowLift = (cfg['shadowLift'] as num?)?.toDouble().clamp(0.0, 0.45) ?? shadowLift;
+        contrast = (cfg['contrast'] as num?)?.toDouble().clamp(1.05, 1.35) ?? contrast;
+        saturation = (cfg['saturation'] as num?)?.toDouble().clamp(1.05, 1.35) ?? saturation;
+        sharpness = (cfg['sharpness'] as num?)?.toDouble().clamp(0.25, 0.85) ?? sharpness;
+        warmth = (cfg['warmth'] as num?)?.toDouble().clamp(-10, 15) ?? warmth;
       }
-    } catch (_) {
-      lastAiError = ' (Timeout)';
+    } else {
+      lastAiError = ' (${resp.statusCode})';
+      return null;
+    }
+  } catch (_) {
+    lastAiError = ' (Timeout)';
+    return null;
+  }
+
+  return _applyProOptics(full, blackCut, whiteCut, shadowLift, contrast, saturation, sharpness, warmth, source == PhotoSourceType.frontCam);
+}
+
+Uint8List _applyProOptics(img.Image src, double bCut, double wCut, double sLift, double cont, double sat, double sharp, double warm, bool isSelfie) {
+  final w = src.width, h = src.height;
+  final blur = img.gaussianBlur(src.clone(), radius: 1);
+  final out = img.Image(width: w, height: h);
+  final span = (wCut - bCut).clamp(180.0, 255.0);
+  final detailGain = isSelfie ? sharp * 0.65 : sharp;
+
+  for (int y = 0; y < h; y++) {
+    for (int x = 0; x < w; x++) {
+      final p = src.getPixel(x, y);
+      final b = blur.getPixel(x, y);
+
+      double r = ((p.r - bCut) * 255.0 / span).clamp(0.0, 255.0);
+      double g = ((p.g - bCut) * 255.0 / span).clamp(0.0, 255.0);
+      double bl = ((p.b - bCut) * 255.0 / span).clamp(0.0, 255.0);
+
+      r = (r + (p.r - b.r) * detailGain + warm).clamp(0.0, 255.0);
+      g = (g + (p.g - b.g) * detailGain + warm * 0.35).clamp(0.0, 255.0);
+      bl = (bl + (p.b - b.b) * detailGain - warm * 0.6).clamp(0.0, 255.0);
+
+      final lum = (0.299 * r + 0.587 * g + 0.114 * bl) / 255.0;
+      final lift = 1.0 + sLift * math.pow(1.0 - lum, 2.2);
+      r = (((r * lift - 128.0) * cont) + 128.0).clamp(0.0, 255.0);
+      g = (((g * lift - 128.0) * cont) + 128.0).clamp(0.0, 255.0);
+      bl = (((bl * lift - 128.0) * cont) + 128.0).clamp(0.0, 255.0);
+
+      final gray = 0.299 * r + 0.587 * g + 0.114 * bl;
+      out.setPixelRgba(
+        x, y,
+        (gray + (r - gray) * sat).clamp(0, 255).toInt(),
+        (gray + (g - gray) * sat).clamp(0, 255).toInt(),
+        (gray + (bl - gray) * sat).clamp(0, 255).toInt(),
+        255,
+      );
     }
   }
-  return null;
+  return Uint8List.fromList(img.encodeJpg(out, quality: 96));
 }
 
 class ResultScreen extends StatefulWidget {
