@@ -72,7 +72,7 @@ class S {
         'steady': 'Firme',
         'moving': 'Mantenha firme',
         'processing': 'Gerando imagem Full HD 4K sem distorção...',
-        'analysis': 'ANÁLISE DE IMAGEM',
+        'analysis': 'ANÁLISIS DE IMAGEM',
         'zoom_hint': 'Use dois dedos para dar zoom',
         'before_after': 'Antes / Depois',
         'original_tag': 'Original',
@@ -176,7 +176,6 @@ class OptiRealApp extends StatelessWidget {
     );
   }
 }
-
 class WelcomeScreen extends StatefulWidget {
   const WelcomeScreen({super.key});
   @override
@@ -184,6 +183,8 @@ class WelcomeScreen extends StatefulWidget {
 }
 
 class _WelcomeScreenState extends State<WelcomeScreen> with WidgetsBindingObserver {
+  String _modalError = '';
+
   @override
   void initState() {
     super.initState();
@@ -198,22 +199,30 @@ class _WelcomeScreenState extends State<WelcomeScreen> with WidgetsBindingObserv
   }
 
   String? _extractCleanKey(String raw) {
-    final match = RegExp(r'AIza[0-9A-Za-z_-]{35}').firstMatch(raw);
-    return match?.group(0);
+    final aiza = RegExp(r'AIza[0-9A-Za-z_-]{25,60}').firstMatch(raw);
+    if (aiza != null) return aiza.group(0);
+    final trimmed = raw.trim();
+    if (trimmed.length >= 25 && !trimmed.contains(' ') && !trimmed.contains('\n')) {
+      return trimmed;
+    }
+    return null;
   }
 
-  Future<void> _pasteAndActivate({bool silentIfEmpty = false}) async {
+  Future<void> _pasteAndActivate({bool silentIfEmpty = false, StateSetter? setModalState}) async {
     try {
       final clip = await Clipboard.getData(Clipboard.kTextPlain);
       final rawText = clip?.text ?? '';
-      if (rawText.trim().isEmpty && silentIfEmpty) return;
+      if (rawText.trim().isEmpty) {
+        if (!silentIfEmpty && setModalState != null) {
+          setModalState(() => _modalError = S.t('bad_key'));
+        }
+        return;
+      }
 
       final cleanKey = _extractCleanKey(rawText);
       if (cleanKey == null) {
-        if (!silentIfEmpty && mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(S.t('bad_key')), backgroundColor: Colors.redAccent),
-          );
+        if (!silentIfEmpty && setModalState != null) {
+          setModalState(() => _modalError = S.t('bad_key'));
         }
         return;
       }
@@ -240,48 +249,59 @@ class _WelcomeScreenState extends State<WelcomeScreen> with WidgetsBindingObserv
   }
 
   void _openAuthDialog() {
+    _modalError = '';
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: const Color(0xFF181B20),
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
-      builder: (ctx) => Padding(
-        padding: const EdgeInsets.fromLTRB(24, 24, 24, 30),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(S.t('step_title'), style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 16),
-            _stepRow('1', S.t('step1')),
-            const SizedBox(height: 10),
-            _stepRow('2', S.t('step2')),
-            const SizedBox(height: 10),
-            _stepRow('3', S.t('step3')),
-            const SizedBox(height: 22),
-            SizedBox(
-              height: 54,
-              child: ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF1A73E8), foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
-                onPressed: () {
-                  final studioUri = Uri.https('aistudio' '.google.com', '/apikey');
-                  launchUrl(studioUri, mode: LaunchMode.externalApplication);
-                },
-                icon: const Icon(Icons.open_in_new_rounded),
-                label: Text(S.t('open_google'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) => Padding(
+          padding: const EdgeInsets.fromLTRB(24, 24, 24, 30),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(S.t('step_title'), style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 16),
+              _stepRow('1', S.t('step1')),
+              const SizedBox(height: 10),
+              _stepRow('2', S.t('step2')),
+              const SizedBox(height: 10),
+              _stepRow('3', S.t('step3')),
+              if (_modalError.isNotEmpty) ...[
+                const SizedBox(height: 14),
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(color: Colors.redAccent.withValues(alpha: 0.2), borderRadius: BorderRadius.circular(10), border: Border.all(color: Colors.redAccent)),
+                  child: Text(_modalError, style: const TextStyle(color: Colors.redAccent, fontSize: 12.5, fontWeight: FontWeight.bold)),
+                ),
+              ],
+              const SizedBox(height: 20),
+              SizedBox(
+                height: 54,
+                child: ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF1A73E8), foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+                  onPressed: () {
+                    final studioUri = Uri.https('aistudio' '.google.com', '/apikey');
+                    launchUrl(studioUri, mode: LaunchMode.externalApplication);
+                  },
+                  icon: const Icon(Icons.open_in_new_rounded),
+                  label: Text(S.t('open_google'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                ),
               ),
-            ),
-            const SizedBox(height: 12),
-            SizedBox(
-              height: 54,
-              child: ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF00C853), foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
-                onPressed: () => _pasteAndActivate(silentIfEmpty: false),
-                icon: const Icon(Icons.content_paste_go_rounded),
-                label: Text(S.t('paste_btn'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+              const SizedBox(height: 12),
+              SizedBox(
+                height: 54,
+                child: ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF00C853), foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+                  onPressed: () => _pasteAndActivate(silentIfEmpty: false, setModalState: setModalState),
+                  icon: const Icon(Icons.content_paste_go_rounded),
+                  label: Text(S.t('paste_btn'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -303,6 +323,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> with WidgetsBindingObserv
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
+
   @override
   Widget build(BuildContext context) {
     return ValueListenableBuilder<String>(
@@ -554,6 +575,7 @@ class _CameraScreenState extends State<CameraScreen> with WidgetsBindingObserver
     _controller?.dispose();
     super.dispose();
   }
+
 
   @override
   Widget build(BuildContext context) {
