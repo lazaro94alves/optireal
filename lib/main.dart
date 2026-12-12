@@ -17,11 +17,7 @@ final ValueNotifier<String> appLang = ValueNotifier<String>('pt');
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final sysLang = ui.PlatformDispatcher.instance.locale.languageCode;
-  if (sysLang == 'pt' || sysLang == 'es') {
-    appLang.value = sysLang;
-  } else {
-    appLang.value = 'en';
-  }
+  appLang.value = (sysLang == 'pt' || sysLang == 'es') ? sysLang : 'en';
   _initConsentAndAds();
   try {
     cameras = await availableCameras();
@@ -30,14 +26,11 @@ Future<void> main() async {
 }
 
 void _initConsentAndAds() {
-  final params = ConsentRequestParameters();
   ConsentInformation.instance.requestConsentInfoUpdate(
-    params,
+    ConsentRequestParameters(),
     () async {
       if (await ConsentInformation.instance.isConsentFormAvailable()) {
-        ConsentForm.loadAndShowConsentFormIfRequired((_) {
-          MobileAds.instance.initialize();
-        });
+        ConsentForm.loadAndShowConsentFormIfRequired((_) => MobileAds.instance.initialize());
       } else {
         MobileAds.instance.initialize();
       }
@@ -116,28 +109,25 @@ class S {
     return data[appLang.value]?[key] ?? data['en']![key]!;
   }
 }
+
 class OptiRealApp extends StatelessWidget {
   const OptiRealApp({super.key});
-
   @override
   Widget build(BuildContext context) {
     return ValueListenableBuilder<String>(
       valueListenable: appLang,
-      builder: (_, __, ___) {
-        return MaterialApp(
-          debugShowCheckedModeBanner: false,
-          title: 'OptiReal',
-          theme: ThemeData.dark().copyWith(
-            scaffoldBackgroundColor: const Color(0xFF101214),
-            colorScheme: const ColorScheme.dark(primary: Color(0xFF00C853)),
-          ),
-          home: const WelcomeScreen(),
-        );
-      },
+      builder: (_, __, ___) => MaterialApp(
+        debugShowCheckedModeBanner: false,
+        title: 'OptiReal',
+        theme: ThemeData.dark().copyWith(
+          scaffoldBackgroundColor: const Color(0xFF101214),
+          colorScheme: const ColorScheme.dark(primary: Color(0xFF00C853)),
+        ),
+        home: const WelcomeScreen(),
+      ),
     );
   }
 }
-
 class WelcomeScreen extends StatelessWidget {
   const WelcomeScreen({super.key});
 
@@ -172,15 +162,10 @@ class WelcomeScreen extends StatelessWidget {
                           BoxShadow(color: Colors.black87, blurRadius: 24, offset: Offset(0, 10)),
                         ],
                       ),
-                      child: ClipOval(
-                        child: Image.asset('lib/image_25bf24c1.jpg', fit: BoxFit.cover),
-                      ),
+                      child: ClipOval(child: Image.asset('lib/image_25bf24c1.jpg', fit: BoxFit.cover)),
                     ),
                     const SizedBox(height: 24),
-                    const Text(
-                      'OptiReal',
-                      style: TextStyle(fontSize: 40, fontWeight: FontWeight.w800, letterSpacing: 1.1),
-                    ),
+                    const Text('OptiReal', style: TextStyle(fontSize: 40, fontWeight: FontWeight.w800, letterSpacing: 1.1)),
                     const SizedBox(height: 6),
                     Text(S.t('subtitle'), style: const TextStyle(fontSize: 16, color: Colors.white70)),
                   ],
@@ -205,23 +190,15 @@ class WelcomeScreen extends StatelessWidget {
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
                           elevation: 6,
                         ),
-                        onPressed: () {
-                          Navigator.push(context, MaterialPageRoute(builder: (_) => const CameraScreen()));
-                        },
+                        onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CameraScreen())),
                         icon: const Icon(Icons.camera_alt_rounded, size: 24),
-                        label: Text(
-                          S.t('open_cam'),
-                          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, letterSpacing: 0.8),
-                        ),
+                        label: Text(S.t('open_cam'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, letterSpacing: 0.8)),
                       ),
                     ),
                     const SizedBox(height: 16),
                     Text(S.t('version'), style: const TextStyle(fontSize: 12, color: Colors.white54)),
                     const SizedBox(height: 2),
-                    Text(
-                      S.t('creator'),
-                      style: const TextStyle(fontSize: 12, color: Colors.white70, fontWeight: FontWeight.w600),
-                    ),
+                    Text(S.t('creator'), style: const TextStyle(fontSize: 12, color: Colors.white70, fontWeight: FontWeight.w600)),
                   ],
                 ),
               ],
@@ -238,23 +215,17 @@ class WelcomeScreen extends StatelessWidget {
       onTap: () => appLang.value = code,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-        decoration: BoxDecoration(
-          color: active ? Colors.white : Colors.transparent,
-          borderRadius: BorderRadius.circular(24),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(color: active ? Colors.black : Colors.white70, fontWeight: FontWeight.bold, fontSize: 13),
-        ),
+        decoration: BoxDecoration(color: active ? Colors.white : Colors.transparent, borderRadius: BorderRadius.circular(24)),
+        child: Text(label, style: TextStyle(color: active ? Colors.black : Colors.white70, fontWeight: FontWeight.bold, fontSize: 13)),
       ),
     );
   }
 }
+
 enum PhotoSourceType { rearCam, frontCam, gallery }
 
 class CameraScreen extends StatefulWidget {
   const CameraScreen({super.key});
-
   @override
   State<CameraScreen> createState() => _CameraScreenState();
 }
@@ -262,13 +233,9 @@ class CameraScreen extends StatefulWidget {
 class _CameraScreenState extends State<CameraScreen> with WidgetsBindingObserver {
   CameraController? _controller;
   int _camIdx = 0;
-  double _minZoom = 1.0;
-  double _maxZoom = 1.0;
-  double _zoom = 1.0;
-  double _baseZoom = 1.0;
+  double _minZoom = 1.0, _maxZoom = 1.0, _zoom = 1.0, _baseZoom = 1.0;
   FlashMode _flash = FlashMode.off;
-  bool _isBusy = false;
-  bool _isSteady = true;
+  bool _isBusy = false, _isSteady = true;
   StreamSubscription<AccelerometerEvent>? _accelSub;
   double _lastMag = 9.8;
 
@@ -284,9 +251,8 @@ class _CameraScreenState extends State<CameraScreen> with WidgetsBindingObserver
     try {
       _accelSub = accelerometerEventStream().listen((e) {
         final mag = math.sqrt(e.x * e.x + e.y * e.y + e.z * e.z);
-        final diff = (mag - _lastMag).abs();
+        final steadyNow = (mag - _lastMag).abs() < 0.85;
         _lastMag = mag;
-        final steadyNow = diff < 0.85;
         if (steadyNow != _isSteady && mounted) setState(() => _isSteady = steadyNow);
       }, onError: (_) {});
     } catch (_) {}
@@ -304,12 +270,7 @@ class _CameraScreenState extends State<CameraScreen> with WidgetsBindingObserver
 
   Future<void> _initCam(int index) async {
     final prev = _controller;
-    final cam = CameraController(
-      cameras[index],
-      ResolutionPreset.max,
-      enableAudio: false,
-      imageFormatGroup: ImageFormatGroup.jpeg,
-    );
+    final cam = CameraController(cameras[index], ResolutionPreset.high, enableAudio: false);
     await prev?.dispose();
     await cam.initialize();
     _minZoom = await cam.getMinZoomLevel();
@@ -327,10 +288,7 @@ class _CameraScreenState extends State<CameraScreen> with WidgetsBindingObserver
     try {
       final pro = await Isolate.run(() => processOptiReal(raw, source));
       if (!mounted) return;
-      await Navigator.push(
-        context,
-        MaterialPageRoute(builder: (_) => ResultScreen(originalBytes: raw, proBytes: pro)),
-      );
+      await Navigator.push(context, MaterialPageRoute(builder: (_) => ResultScreen(originalBytes: raw, proBytes: pro)));
     } finally {
       if (mounted) setState(() => _isBusy = false);
     }
@@ -341,13 +299,11 @@ class _CameraScreenState extends State<CameraScreen> with WidgetsBindingObserver
     setState(() => _isBusy = true);
     try {
       int tries = 0;
-      while (!_isSteady && tries < 4) {
-        await Future.delayed(const Duration(milliseconds: 100));
+      while (!_isSteady && tries < 3) {
+        await Future.delayed(const Duration(milliseconds: 80));
         tries++;
       }
-      await _controller!.setFocusMode(FocusMode.locked);
       final file = await _controller!.takePicture();
-      await _controller!.setFocusMode(FocusMode.auto);
       final bytes = await file.readAsBytes();
       final isFront = cameras[_camIdx].lensDirection == CameraLensDirection.front;
       await _processPhoto(bytes, isFront ? PhotoSourceType.frontCam : PhotoSourceType.rearCam);
@@ -360,8 +316,7 @@ class _CameraScreenState extends State<CameraScreen> with WidgetsBindingObserver
     if (_isBusy) return;
     final picked = await ImagePicker().pickImage(source: ImageSource.gallery);
     if (picked == null) return;
-    final bytes = await picked.readAsBytes();
-    await _processPhoto(bytes, PhotoSourceType.gallery);
+    await _processPhoto(await picked.readAsBytes(), PhotoSourceType.gallery);
   }
 
   @override
@@ -376,28 +331,32 @@ class _CameraScreenState extends State<CameraScreen> with WidgetsBindingObserver
     if (_controller == null || !_controller!.value.isInitialized) {
       return Scaffold(body: Center(child: Text(S.t('no_cam'))));
     }
+    final size = MediaQuery.of(context).size;
+    final ratio = _controller!.value.aspectRatio;
     return Scaffold(
       backgroundColor: Colors.black,
       body: Stack(
-        fit: StackFit.expand,
         children: [
-          GestureDetector(
-            onScaleStart: (_) => _baseZoom = _zoom,
-            onScaleUpdate: (d) async {
-              final next = (_baseZoom * d.scale).clamp(_minZoom, _maxZoom);
-              if (next != _zoom) {
-                _zoom = next;
-                await _controller!.setZoomLevel(next);
-                setState(() {});
-              }
-            },
-            onTapDown: (d) {
-              final box = context.findRenderObject() as RenderBox;
-              final off = Offset(d.localPosition.dx / box.size.width, d.localPosition.dy / box.size.height);
-              _controller!.setFocusPoint(off);
-              _controller!.setExposurePoint(off);
-            },
-            child: CameraPreview(_controller!),
+          Center(
+            child: GestureDetector(
+              onScaleStart: (_) => _baseZoom = _zoom,
+              onScaleUpdate: (d) async {
+                final next = (_baseZoom * d.scale).clamp(_minZoom, _maxZoom);
+                if (next != _zoom) {
+                  _zoom = next;
+                  await _controller!.setZoomLevel(next);
+                  setState(() {});
+                }
+              },
+              onTapDown: (d) {
+                final off = Offset(d.localPosition.dx / size.width, d.localPosition.dy / (size.width * ratio));
+                if (off.dx >= 0 && off.dx <= 1 && off.dy >= 0 && off.dy <= 1) {
+                  _controller!.setFocusPoint(off);
+                  _controller!.setExposurePoint(off);
+                }
+              },
+              child: AspectRatio(aspectRatio: 1 / ratio, child: CameraPreview(_controller!)),
+            ),
           ),
           Positioned(
             top: 48,
@@ -406,10 +365,7 @@ class _CameraScreenState extends State<CameraScreen> with WidgetsBindingObserver
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                IconButton(
-                  icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white),
-                  onPressed: () => Navigator.pop(context),
-                ),
+                IconButton(icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white), onPressed: () => Navigator.pop(context)),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                   decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(20)),
@@ -418,10 +374,7 @@ class _CameraScreenState extends State<CameraScreen> with WidgetsBindingObserver
                     children: [
                       Icon(Icons.circle, size: 10, color: _isSteady ? const Color(0xFF00E676) : Colors.amber),
                       const SizedBox(width: 6),
-                      Text(
-                        '${_zoom.toStringAsFixed(1)}x • ${_isSteady ? S.t('steady') : S.t('moving')}',
-                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
-                      ),
+                      Text('${_zoom.toStringAsFixed(1)}x • ${_isSteady ? S.t('steady') : S.t('moving')}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                     ],
                   ),
                 ),
@@ -483,7 +436,6 @@ class _CameraScreenState extends State<CameraScreen> with WidgetsBindingObserver
 Uint8List processOptiReal(Uint8List rawBytes, PhotoSourceType source) {
   final decoded = img.decodeImage(rawBytes);
   if (decoded == null) return rawBytes;
-
   img.Image work = img.bakeOrientation(decoded);
   if (source == PhotoSourceType.frontCam) work = img.flipHorizontal(work);
 
@@ -500,14 +452,12 @@ Uint8List processOptiReal(Uint8List rawBytes, PhotoSourceType source) {
       double r = _curve((p.r + (p.r - b.r) * sharp) / 255.0, lift, mix) * 255.0;
       double g = _curve((p.g + (p.g - b.g) * sharp) / 255.0, lift, mix) * 255.0;
       double bl = _curve((p.b + (p.b - b.b) * sharp) / 255.0, lift, mix) * 255.0;
-
       final maxC = math.max(r, math.max(g, bl));
       final minC = math.min(r, math.min(g, bl));
       final sat = maxC == 0 ? 0.0 : (maxC - minC) / maxC;
       final skin = (r > g && g > bl) ? 0.65 : 1.0;
       final boost = 1.0 + (vib * (1.0 - sat) * skin);
       final avg = (r + g + bl) / 3.0;
-
       r = (avg + (r - avg) * boost) * 1.015;
       g = avg + (g - avg) * boost;
       bl = (avg + (bl - avg) * boost) * 0.985;
@@ -522,28 +472,17 @@ double _curve(double v, double lift, double mix) {
   final l = c < 0.5 ? c + lift * (1.0 - (c * 2.0)) : c;
   return (l * l * (3.0 - 2.0 * l)) * mix + l * (1.0 - mix);
 }
-
 class ResultScreen extends StatefulWidget {
   final Uint8List originalBytes;
   final Uint8List proBytes;
-
-  const ResultScreen({
-    super.key,
-    required this.originalBytes,
-    required this.proBytes,
-  });
-
+  const ResultScreen({super.key, required this.originalBytes, required this.proBytes});
   @override
   State<ResultScreen> createState() => _ResultScreenState();
 }
 
 class _ResultScreenState extends State<ResultScreen> {
-  bool _showOriginal = false;
-  bool _isSaving = false;
-  bool _isSaved = false;
+  bool _showOriginal = false, _isSaving = false, _isSaved = false;
   RewardedAd? _rewardedAd;
-
-  // ID oficial de teste do Google AdMob (troque pelo seu antes de publicar na Play Store)
   final String _rewardedId = 'ca-app-pub-3940256099942544/5224354917';
 
   @override
@@ -556,10 +495,7 @@ class _ResultScreenState extends State<ResultScreen> {
     RewardedAd.load(
       adUnitId: _rewardedId,
       request: const AdRequest(),
-      rewardedAdLoadCallback: RewardedAdLoadCallback(
-        onAdLoaded: (ad) => _rewardedAd = ad,
-        onAdFailedToLoad: (_) => _rewardedAd = null,
-      ),
+      rewardedAdLoadCallback: RewardedAdLoadCallback(onAdLoaded: (ad) => _rewardedAd = ad, onAdFailedToLoad: (_) => _rewardedAd = null),
     );
   }
 
@@ -567,20 +503,10 @@ class _ResultScreenState extends State<ResultScreen> {
     if (_isSaving || _isSaved) return;
     setState(() => _isSaving = true);
     try {
-      await SaverGallery.saveImage(
-        widget.proBytes,
-        fileName: 'OptiReal_${DateTime.now().millisecondsSinceEpoch}.jpg',
-        androidRelativePath: 'Pictures/OptiReal',
-        skipIfExists: false,
-      );
+      await SaverGallery.saveImage(widget.proBytes, fileName: 'OptiReal_${DateTime.now().millisecondsSinceEpoch}.jpg', androidRelativePath: 'Pictures/OptiReal', skipIfExists: false);
       if (!mounted) return;
       setState(() => _isSaved = true);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(S.t('saved_msg')),
-          backgroundColor: const Color(0xFF00C853),
-        ),
-      );
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(S.t('saved_msg')), backgroundColor: const Color(0xFF00C853)));
     } finally {
       if (mounted) setState(() => _isSaving = false);
     }
@@ -601,9 +527,7 @@ class _ResultScreenState extends State<ResultScreen> {
           if (earned) {
             _savePhoto();
           } else if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text(S.t('ad_msg'))),
-            );
+            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(S.t('ad_msg'))));
           }
         },
         onAdFailedToShowFullScreenContent: (ad, _) {
@@ -667,13 +591,7 @@ class _ResultScreenState extends State<ResultScreen> {
                   InteractiveViewer(
                     minScale: 1.0,
                     maxScale: 6.0,
-                    child: Center(
-                      child: Image.memory(
-                        _showOriginal ? widget.originalBytes : widget.proBytes,
-                        fit: BoxFit.contain,
-                        gaplessPlayback: true,
-                      ),
-                    ),
+                    child: Center(child: Image.memory(_showOriginal ? widget.originalBytes : widget.proBytes, fit: BoxFit.contain, gaplessPlayback: true)),
                   ),
                   Positioned(
                     top: 12,
@@ -683,11 +601,7 @@ class _ResultScreenState extends State<ResultScreen> {
                       decoration: BoxDecoration(color: Colors.black87, borderRadius: BorderRadius.circular(8)),
                       child: Text(
                         _showOriginal ? S.t('original_tag') : S.t('pro_tag'),
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                          color: _showOriginal ? Colors.amber : const Color(0xFF00E676),
-                        ),
+                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: _showOriginal ? Colors.amber : const Color(0xFF00E676)),
                       ),
                     ),
                   ),
@@ -703,11 +617,7 @@ class _ResultScreenState extends State<ResultScreen> {
                     child: SizedBox(
                       height: 54,
                       child: OutlinedButton.icon(
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: Colors.redAccent,
-                          side: const BorderSide(color: Colors.redAccent),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                        ),
+                        style: OutlinedButton.styleFrom(foregroundColor: Colors.redAccent, side: const BorderSide(color: Colors.redAccent), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
                         onPressed: _isSaving ? null : () => Navigator.pop(context),
                         icon: const Icon(Icons.delete_outline_rounded),
                         label: Text(S.t('discard'), style: const TextStyle(fontWeight: FontWeight.bold)),
@@ -720,17 +630,10 @@ class _ResultScreenState extends State<ResultScreen> {
                     child: SizedBox(
                       height: 54,
                       child: ElevatedButton.icon(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: _isSaved ? Colors.blueGrey : const Color(0xFF00C853),
-                          foregroundColor: Colors.white,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                        ),
+                        style: ElevatedButton.styleFrom(backgroundColor: _isSaved ? Colors.blueGrey : const Color(0xFF00C853), foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
                         onPressed: _onSaveTap,
                         icon: Icon(_isSaved ? Icons.camera_alt_rounded : Icons.play_circle_fill_rounded),
-                        label: Text(
-                          _isSaving ? S.t('saving') : (_isSaved ? S.t('new_photo') : S.t('save_hd')),
-                          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
-                        ),
+                        label: Text(_isSaving ? S.t('saving') : (_isSaved ? S.t('new_photo') : S.t('save_hd')), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
                       ),
                     ),
                   ),
