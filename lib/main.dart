@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:isolate';
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -114,17 +113,14 @@ class OptiRealApp extends StatelessWidget {
   const OptiRealApp({super.key});
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<String>(
-      valueListenable: appLang,
-      builder: (_, __, ___) => MaterialApp(
-        debugShowCheckedModeBanner: false,
-        title: 'OptiReal',
-        theme: ThemeData.dark().copyWith(
-          scaffoldBackgroundColor: const Color(0xFF101214),
-          colorScheme: const ColorScheme.dark(primary: Color(0xFF00C853)),
-        ),
-        home: const WelcomeScreen(),
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      title: 'OptiReal',
+      theme: ThemeData.dark().copyWith(
+        scaffoldBackgroundColor: const Color(0xFF101214),
+        colorScheme: const ColorScheme.dark(primary: Color(0xFF00C853)),
       ),
+      home: const WelcomeScreen(),
     );
   }
 }
@@ -133,79 +129,82 @@ class WelcomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: Container(
-        width: double.infinity,
-        decoration: const BoxDecoration(
-          gradient: RadialGradient(
-            center: Alignment(0, -0.35),
-            radius: 1.1,
-            colors: [Color(0xFF282C30), Color(0xFF0E1012)],
-          ),
-        ),
-        child: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 20),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const SizedBox(height: 12),
-                Column(
+    return ValueListenableBuilder<String>(
+      valueListenable: appLang,
+      builder: (_, lang, __) {
+        return Scaffold(
+          body: Container(
+            width: double.infinity,
+            decoration: const BoxDecoration(
+              gradient: RadialGradient(
+                center: Alignment(0, -0.35),
+                radius: 1.1,
+                colors: [Color(0xFF282C30), Color(0xFF0E1012)],
+              ),
+            ),
+            child: SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 20),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Container(
-                      width: 156,
-                      height: 156,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(color: Colors.white24, width: 3),
-                        boxShadow: const [
-                          BoxShadow(color: Colors.black87, blurRadius: 24, offset: Offset(0, 10)),
-                        ],
-                      ),
-                      child: ClipOval(child: Image.asset('lib/image_25bf24c1.jpg', fit: BoxFit.cover)),
-                    ),
-                    const SizedBox(height: 24),
-                    const Text('OptiReal', style: TextStyle(fontSize: 40, fontWeight: FontWeight.w800, letterSpacing: 1.1)),
-                    const SizedBox(height: 6),
-                    Text(S.t('subtitle'), style: const TextStyle(fontSize: 16, color: Colors.white70)),
-                  ],
-                ),
-                Container(
-                  padding: const EdgeInsets.all(4),
-                  decoration: BoxDecoration(color: Colors.white10, borderRadius: BorderRadius.circular(30)),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [_langBtn('pt', 'PT'), _langBtn('en', 'EN'), _langBtn('es', 'ES')],
-                  ),
-                ),
-                Column(
-                  children: [
-                    SizedBox(
-                      width: double.infinity,
-                      height: 58,
-                      child: ElevatedButton.icon(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF00C853),
-                          foregroundColor: Colors.white,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-                          elevation: 6,
+                    const SizedBox(height: 12),
+                    Column(
+                      children: [
+                        Container(
+                          width: 156,
+                          height: 156,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(color: Colors.white24, width: 3),
+                            boxShadow: const [BoxShadow(color: Colors.black87, blurRadius: 24, offset: Offset(0, 10))],
+                          ),
+                          child: ClipOval(child: Image.asset('lib/image_25bf24c1.jpg', fit: BoxFit.cover)),
                         ),
-                        onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CameraScreen())),
-                        icon: const Icon(Icons.camera_alt_rounded, size: 24),
-                        label: Text(S.t('open_cam'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, letterSpacing: 0.8)),
+                        const SizedBox(height: 24),
+                        const Text('OptiReal', style: TextStyle(fontSize: 40, fontWeight: FontWeight.w800, letterSpacing: 1.1)),
+                        const SizedBox(height: 6),
+                        Text(S.t('subtitle'), style: const TextStyle(fontSize: 16, color: Colors.white70)),
+                      ],
+                    ),
+                    Container(
+                      padding: const EdgeInsets.all(4),
+                      decoration: BoxDecoration(color: Colors.white10, borderRadius: BorderRadius.circular(30)),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [_langBtn('pt', 'PT'), _langBtn('en', 'EN'), _langBtn('es', 'ES')],
                       ),
                     ),
-                    const SizedBox(height: 16),
-                    Text(S.t('version'), style: const TextStyle(fontSize: 12, color: Colors.white54)),
-                    const SizedBox(height: 2),
-                    Text(S.t('creator'), style: const TextStyle(fontSize: 12, color: Colors.white70, fontWeight: FontWeight.w600)),
+                    Column(
+                      children: [
+                        SizedBox(
+                          width: double.infinity,
+                          height: 58,
+                          child: ElevatedButton.icon(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFF00C853),
+                              foregroundColor: Colors.white,
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                              elevation: 6,
+                            ),
+                            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CameraScreen())),
+                            icon: const Icon(Icons.camera_alt_rounded, size: 24),
+                            label: Text(S.t('open_cam'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, letterSpacing: 0.8)),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        Text(S.t('version'), style: const TextStyle(fontSize: 12, color: Colors.white54)),
+                        const SizedBox(height: 2),
+                        Text(S.t('creator'), style: const TextStyle(fontSize: 12, color: Colors.white70, fontWeight: FontWeight.w600)),
+                      ],
+                    ),
                   ],
                 ),
-              ],
+              ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 
@@ -282,14 +281,17 @@ class _CameraScreenState extends State<CameraScreen> with WidgetsBindingObserver
       _camIdx = index;
     });
   }
-
   Future<void> _processPhoto(Uint8List raw, PhotoSourceType source) async {
     setState(() => _isBusy = true);
+    await Future.delayed(const Duration(milliseconds: 50));
     try {
-      final pro = await Isolate.run(() => processOptiReal(raw, source));
+      final pro = processOptiReal(raw, source);
       if (!mounted) return;
-      await Navigator.push(context, MaterialPageRoute(builder: (_) => ResultScreen(originalBytes: raw, proBytes: pro)));
-    } finally {
+      await Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => ResultScreen(originalBytes: raw, proBytes: pro)),
+      );
+    } catch (_) {
       if (mounted) setState(() => _isBusy = false);
     }
   }
@@ -326,6 +328,7 @@ class _CameraScreenState extends State<CameraScreen> with WidgetsBindingObserver
     _controller?.dispose();
     super.dispose();
   }
+
   @override
   Widget build(BuildContext context) {
     if (_controller == null || !_controller!.value.isInitialized) {
@@ -432,12 +435,17 @@ class _CameraScreenState extends State<CameraScreen> with WidgetsBindingObserver
     );
   }
 }
-
 Uint8List processOptiReal(Uint8List rawBytes, PhotoSourceType source) {
   final decoded = img.decodeImage(rawBytes);
   if (decoded == null) return rawBytes;
   img.Image work = img.bakeOrientation(decoded);
   if (source == PhotoSourceType.frontCam) work = img.flipHorizontal(work);
+
+  if (work.width > 2400 || work.height > 2400) {
+    work = work.width >= work.height
+        ? img.copyResize(work, width: 2400)
+        : img.copyResize(work, height: 2400);
+  }
 
   final double sharp = source == PhotoSourceType.rearCam ? 0.52 : (source == PhotoSourceType.frontCam ? 0.26 : 0.38);
   final double vib = source == PhotoSourceType.rearCam ? 0.24 : (source == PhotoSourceType.frontCam ? 0.16 : 0.20);
@@ -472,6 +480,7 @@ double _curve(double v, double lift, double mix) {
   final l = c < 0.5 ? c + lift * (1.0 - (c * 2.0)) : c;
   return (l * l * (3.0 - 2.0 * l)) * mix + l * (1.0 - mix);
 }
+
 class ResultScreen extends StatefulWidget {
   final Uint8List originalBytes;
   final Uint8List proBytes;
@@ -499,6 +508,10 @@ class _ResultScreenState extends State<ResultScreen> {
     );
   }
 
+  void _backToCamera() {
+    Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const CameraScreen()));
+  }
+
   Future<void> _savePhoto() async {
     if (_isSaving || _isSaved) return;
     setState(() => _isSaving = true);
@@ -515,7 +528,7 @@ class _ResultScreenState extends State<ResultScreen> {
   void _onSaveTap() {
     if (_isSaving) return;
     if (_isSaved) {
-      Navigator.pop(context);
+      _backToCamera();
       return;
     }
     if (_rewardedAd != null) {
@@ -551,7 +564,10 @@ class _ResultScreenState extends State<ResultScreen> {
   @override
   Widget build(BuildContext context) {
     return PopScope(
-      canPop: !_isSaving,
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && !_isSaving) _backToCamera();
+      },
       child: Scaffold(
         backgroundColor: Colors.black,
         appBar: AppBar(
@@ -618,7 +634,7 @@ class _ResultScreenState extends State<ResultScreen> {
                       height: 54,
                       child: OutlinedButton.icon(
                         style: OutlinedButton.styleFrom(foregroundColor: Colors.redAccent, side: const BorderSide(color: Colors.redAccent), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
-                        onPressed: _isSaving ? null : () => Navigator.pop(context),
+                        onPressed: _isSaving ? null : _backToCamera,
                         icon: const Icon(Icons.delete_outline_rounded),
                         label: Text(S.t('discard'), style: const TextStyle(fontWeight: FontWeight.bold)),
                       ),
