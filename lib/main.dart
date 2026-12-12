@@ -58,7 +58,9 @@ class S {
         'open_cam': 'ABRIR CÂMERA',
         'need_ai': 'Ative sua IA grátis acima para liberar a câmera',
         'step_title': 'Ativação Única e Gratuita',
-        'step_desc': '1. Na página do Google, toque em "Criar chave de API" (ou copie a chave que já aparece).\n2. Volte aqui: o OptiReal detecta sozinho ou toque no botão de colar!',
+        'step1': 'Toque no botão azul abaixo para abrir a página oficial do Google.',
+        'step2': 'Toque em "Criar chave de API" (Create API key) e copie o código gerado.',
+        'step3': 'Volte aqui: o OptiReal detecta sozinho ou toque no botão de Colar!',
         'open_google': '1. ABRIR GOOGLE IA',
         'paste_hint': 'Cole sua chave do Google aqui',
         'save_key': '2. CONFIRMAR E LIBERAR',
@@ -91,7 +93,9 @@ class S {
         'open_cam': 'OPEN CAMERA',
         'need_ai': 'Activate your free AI above to unlock the camera',
         'step_title': 'One-Time Free Activation',
-        'step_desc': '1. On the Google page, tap "Create API key" (or copy the key already shown).\n2. Come back here: OptiReal detects it automatically or tap paste!',
+        'step1': 'Tap the blue button below to open the official Google page.',
+        'step2': 'Tap "Create API key" and copy the generated code.',
+        'step3': 'Come back here: OptiReal detects it automatically or tap Paste!',
         'open_google': '1. OPEN GOOGLE AI',
         'paste_hint': 'Paste your Google key here',
         'save_key': '2. CONFIRM & UNLOCK',
@@ -124,7 +128,9 @@ class S {
         'open_cam': 'ABRIR CÁMARA',
         'need_ai': 'Activa tu IA gratis arriba para liberar la cámara',
         'step_title': 'Activación Única y Gratuita',
-        'step_desc': '1. En la página de Google, toca "Crear clave de API" (o copia la clave que ya aparece).\n2. Vuelve aquí: ¡OptiReal la detecta sola o toca pegar!',
+        'step1': 'Toca el botón azul de abajo para abrir la página oficial de Google.',
+        'step2': 'Toca "Crear clave de API" (Create API key) y copia el código.',
+        'step3': 'Vuelve aquí: ¡OptiReal la detecta sola o toca en Pegar!',
         'open_google': '1. ABRIR GOOGLE IA',
         'paste_hint': 'Pega tu clave de Google aquí',
         'save_key': '2. CONFIRMAR Y LIBERAR',
@@ -170,6 +176,7 @@ class OptiRealApp extends StatelessWidget {
     );
   }
 }
+
 class WelcomeScreen extends StatefulWidget {
   const WelcomeScreen({super.key});
   @override
@@ -245,8 +252,12 @@ class _WelcomeScreenState extends State<WelcomeScreen> with WidgetsBindingObserv
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(S.t('step_title'), style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 10),
-            Text(S.t('step_desc'), style: const TextStyle(fontSize: 14, color: Colors.white70, height: 1.4)),
+            const SizedBox(height: 14),
+            _stepRow('1', S.t('step1')),
+            const SizedBox(height: 8),
+            _stepRow('2', S.t('step2')),
+            const SizedBox(height: 8),
+            _stepRow('3', S.t('step3')),
             const SizedBox(height: 18),
             SizedBox(
               height: 52,
@@ -303,13 +314,23 @@ class _WelcomeScreenState extends State<WelcomeScreen> with WidgetsBindingObserv
     );
   }
 
+  Widget _stepRow(String num, String text) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        CircleAvatar(radius: 11, backgroundColor: const Color(0xFF1A73E8), child: Text(num, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white))),
+        const SizedBox(width: 10),
+        Expanded(child: Text(text, style: const TextStyle(fontSize: 13, color: Colors.white70, height: 1.35))),
+      ],
+    );
+  }
+
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _keyCtrl.dispose();
     super.dispose();
   }
-
   @override
   Widget build(BuildContext context) {
     return ValueListenableBuilder<String>(
@@ -561,7 +582,6 @@ class _CameraScreenState extends State<CameraScreen> with WidgetsBindingObserver
     _controller?.dispose();
     super.dispose();
   }
-
 
   @override
   Widget build(BuildContext context) {
