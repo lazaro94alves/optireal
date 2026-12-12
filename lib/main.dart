@@ -57,13 +57,13 @@ class S {
         'ai_ready': 'IA GRÁTIS CONECTADA ✓',
         'open_cam': 'ABRIR CÂMERA',
         'need_ai': 'Ative sua IA grátis acima para liberar a câmera',
-        'step_title': 'Ativação Única e Gratuita',
+        'step_title': 'Como Ativar sua IA Grátis (1 Única Vez)',
         'step1': 'Toque no botão azul abaixo para abrir a página oficial do Google.',
-        'step2': 'Toque em "Criar chave de API" (Create API key) e copie o código gerado.',
-        'step3': 'Volte aqui: o OptiReal detecta sozinho ou toque no botão de Colar!',
-        'open_google': '1. ABRIR GOOGLE IA',
-        'paste_hint': 'Cole sua chave do Google aqui',
-        'save_key': '2. CONFIRMAR E LIBERAR',
+        'step2': 'Toque em "Criar chave de API" e depois toque no ícone de Copiar (dois quadradinhos) ao lado do código que começa com AIza...',
+        'step3': 'Volte para o OptiReal: o aplicativo detecta e ativa sozinho — ou toque no botão verde abaixo!',
+        'open_google': '1. ABRIR PÁGINA DO GOOGLE IA',
+        'paste_btn': '2. COLAR E ATIVAR AGORA',
+        'bad_key': 'Chave incompleta! Volte ao Google e toque no ícone de Copiar ao lado do código inteiro (AIza...).',
         'key_saved': 'IA autorizada e salva para sempre!',
         'no_net': 'Conecte-se à internet para usar o OptiReal.',
         'ai_err': 'Não foi possível processar pela IA. Verifique sua internet ou chave.',
@@ -92,13 +92,13 @@ class S {
         'ai_ready': 'FREE AI CONNECTED ✓',
         'open_cam': 'OPEN CAMERA',
         'need_ai': 'Activate your free AI above to unlock the camera',
-        'step_title': 'One-Time Free Activation',
+        'step_title': 'How to Activate Your Free AI (One-Time)',
         'step1': 'Tap the blue button below to open the official Google page.',
-        'step2': 'Tap "Create API key" and copy the generated code.',
-        'step3': 'Come back here: OptiReal detects it automatically or tap Paste!',
-        'open_google': '1. OPEN GOOGLE AI',
-        'paste_hint': 'Paste your Google key here',
-        'save_key': '2. CONFIRM & UNLOCK',
+        'step2': 'Tap "Create API key" and then tap the Copy icon (two squares) next to the code starting with AIza...',
+        'step3': 'Come back to OptiReal: it detects and activates automatically — or tap the green button below!',
+        'open_google': '1. OPEN GOOGLE AI PAGE',
+        'paste_btn': '2. PASTE & ACTIVATE NOW',
+        'bad_key': 'Incomplete key! Go back to Google and tap the Copy icon next to the full code (AIza...).',
         'key_saved': 'AI authorized and saved forever!',
         'no_net': 'Connect to the internet to use OptiReal.',
         'ai_err': 'Could not process with AI. Check your internet or API key.',
@@ -127,13 +127,13 @@ class S {
         'ai_ready': 'IA GRATIS CONECTADA ✓',
         'open_cam': 'ABRIR CÁMARA',
         'need_ai': 'Activa tu IA gratis arriba para liberar la cámara',
-        'step_title': 'Activación Única y Gratuita',
+        'step_title': 'Cómo Activar tu IA Gratis (Una Sola Vez)',
         'step1': 'Toca el botón azul de abajo para abrir la página oficial de Google.',
-        'step2': 'Toca "Crear clave de API" (Create API key) y copia el código.',
-        'step3': 'Vuelve aquí: ¡OptiReal la detecta sola o toca en Pegar!',
-        'open_google': '1. ABRIR GOOGLE IA',
-        'paste_hint': 'Pega tu clave de Google aquí',
-        'save_key': '2. CONFIRMAR Y LIBERAR',
+        'step2': 'Toca "Crear clave de API" y luego toca el ícono de Copiar (dos cuadros) junto al código que empieza con AIza...',
+        'step3': 'Vuelve a OptiReal: ¡la detecta y activa sola — o toca el botón verde de abajo!',
+        'open_google': '1. ABRIR PÁGINA DE GOOGLE IA',
+        'paste_btn': '2. PEGAR Y ACTIVAR AHORA',
+        'bad_key': '¡Clave incompleta! Vuelve a Google y toca el ícono de Copiar junto al código completo (AIza...).',
         'key_saved': '¡IA autorizada y guardada para siempre!',
         'no_net': 'Conéctate a internet para usar OptiReal.',
         'ai_err': 'No se pudo procesar con la IA. Revisa tu internet o clave.',
@@ -176,6 +176,7 @@ class OptiRealApp extends StatelessWidget {
     );
   }
 }
+
 class WelcomeScreen extends StatefulWidget {
   const WelcomeScreen({super.key});
   @override
@@ -183,8 +184,6 @@ class WelcomeScreen extends StatefulWidget {
 }
 
 class _WelcomeScreenState extends State<WelcomeScreen> with WidgetsBindingObserver {
-  final TextEditingController _keyCtrl = TextEditingController();
-
   @override
   void initState() {
     super.initState();
@@ -194,37 +193,40 @@ class _WelcomeScreenState extends State<WelcomeScreen> with WidgetsBindingObserv
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed && savedApiKey.value.isEmpty) {
-      _autoDetectClipboardKey();
+      _pasteAndActivate(silentIfEmpty: true);
     }
   }
 
-  Future<void> _autoDetectClipboardKey() async {
+  String? _extractCleanKey(String raw) {
+    final match = RegExp(r'AIza[0-9A-Za-z_-]{35}').firstMatch(raw);
+    return match?.group(0);
+  }
+
+  Future<void> _pasteAndActivate({bool silentIfEmpty = false}) async {
     try {
       final clip = await Clipboard.getData(Clipboard.kTextPlain);
-      final text = clip?.text?.trim().replaceAll(' ', '') ?? '';
-      if (text.length >= 25 && !text.contains('\n')) {
-        await _saveKey(text);
-      }
-    } catch (_) {}
-  }
+      final rawText = clip?.text ?? '';
+      if (rawText.trim().isEmpty && silentIfEmpty) return;
 
-  Future<void> _saveKey(String raw) async {
-    final key = raw.trim().replaceAll(' ', '');
-    if (key.length < 20) {
+      final cleanKey = _extractCleanKey(rawText);
+      if (cleanKey == null) {
+        if (!silentIfEmpty && mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(S.t('bad_key')), backgroundColor: Colors.redAccent),
+          );
+        }
+        return;
+      }
+
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('user_gemini_key', cleanKey);
+      savedApiKey.value = cleanKey;
       if (!mounted) return;
+      Navigator.of(context, rootNavigator: true).popUntil((r) => r.isFirst);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Cole a chave completa antes de confirmar.'), backgroundColor: Colors.redAccent),
+        SnackBar(content: Text(S.t('key_saved')), backgroundColor: const Color(0xFF00C853)),
       );
-      return;
-    }
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('user_gemini_key', key);
-    savedApiKey.value = key;
-    if (!mounted) return;
-    Navigator.of(context, rootNavigator: true).popUntil((r) => r.isFirst);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(S.t('key_saved')), backgroundColor: const Color(0xFF00C853)),
-    );
+    } catch (_) {}
   }
 
   Future<bool> _hasInternet() async {
@@ -238,28 +240,27 @@ class _WelcomeScreenState extends State<WelcomeScreen> with WidgetsBindingObserv
   }
 
   void _openAuthDialog() {
-    _keyCtrl.text = savedApiKey.value;
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: const Color(0xFF181B20),
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
       builder: (ctx) => Padding(
-        padding: EdgeInsets.fromLTRB(24, 24, 24, MediaQuery.of(ctx).viewInsets.bottom + 24),
+        padding: const EdgeInsets.fromLTRB(24, 24, 24, 30),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(S.t('step_title'), style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 14),
+            const SizedBox(height: 16),
             _stepRow('1', S.t('step1')),
-            const SizedBox(height: 8),
+            const SizedBox(height: 10),
             _stepRow('2', S.t('step2')),
-            const SizedBox(height: 8),
+            const SizedBox(height: 10),
             _stepRow('3', S.t('step3')),
-            const SizedBox(height: 18),
+            const SizedBox(height: 22),
             SizedBox(
-              height: 52,
+              height: 54,
               child: ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF1A73E8), foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
                 onPressed: () {
@@ -267,44 +268,17 @@ class _WelcomeScreenState extends State<WelcomeScreen> with WidgetsBindingObserv
                   launchUrl(studioUri, mode: LaunchMode.externalApplication);
                 },
                 icon: const Icon(Icons.open_in_new_rounded),
-                label: Text(S.t('open_google'), style: const TextStyle(fontWeight: FontWeight.bold)),
+                label: Text(S.t('open_google'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
               ),
-            ),
-            const SizedBox(height: 14),
-            Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _keyCtrl,
-                    decoration: InputDecoration(
-                      hintText: S.t('paste_hint'),
-                      filled: true,
-                      fillColor: Colors.black38,
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                SizedBox(
-                  height: 56,
-                  child: ElevatedButton(
-                    style: ElevatedButton.styleFrom(backgroundColor: Colors.white12, foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
-                    onPressed: () async {
-                      final clip = await Clipboard.getData(Clipboard.kTextPlain);
-                      if (clip?.text != null) _keyCtrl.text = clip!.text!.trim();
-                    },
-                    child: const Icon(Icons.content_paste_rounded),
-                  ),
-                ),
-              ],
             ),
             const SizedBox(height: 12),
             SizedBox(
-              height: 50,
-              child: ElevatedButton(
+              height: 54,
+              child: ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF00C853), foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
-                onPressed: () => _saveKey(_keyCtrl.text),
-                child: Text(S.t('save_key'), style: const TextStyle(fontWeight: FontWeight.bold)),
+                onPressed: () => _pasteAndActivate(silentIfEmpty: false),
+                icon: const Icon(Icons.content_paste_go_rounded),
+                label: Text(S.t('paste_btn'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
               ),
             ),
           ],
@@ -317,9 +291,9 @@ class _WelcomeScreenState extends State<WelcomeScreen> with WidgetsBindingObserv
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        CircleAvatar(radius: 11, backgroundColor: const Color(0xFF1A73E8), child: Text(num, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white))),
+        CircleAvatar(radius: 12, backgroundColor: const Color(0xFF1A73E8), child: Text(num, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white))),
         const SizedBox(width: 10),
-        Expanded(child: Text(text, style: const TextStyle(fontSize: 13, color: Colors.white70, height: 1.35))),
+        Expanded(child: Text(text, style: const TextStyle(fontSize: 13.5, color: Colors.white70, height: 1.4))),
       ],
     );
   }
@@ -327,7 +301,6 @@ class _WelcomeScreenState extends State<WelcomeScreen> with WidgetsBindingObserv
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _keyCtrl.dispose();
     super.dispose();
   }
   @override
@@ -351,7 +324,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> with WidgetsBindingObserv
                 ),
                 child: SafeArea(
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 18),
+                    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 18),
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
@@ -379,7 +352,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> with WidgetsBindingObserv
                           decoration: BoxDecoration(color: Colors.white10, borderRadius: BorderRadius.circular(30)),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
-                            children: [_langBtn('pt', 'PT'), _langBtn('en', 'EN'), _langBtn('es', 'ES')],
+                            children: [_langBtn('pt', 'Português'), _langBtn('en', 'English'), _langBtn('es', 'Español')],
                           ),
                         ),
                         Column(
@@ -453,9 +426,9 @@ class _WelcomeScreenState extends State<WelcomeScreen> with WidgetsBindingObserv
     return GestureDetector(
       onTap: () => appLang.value = code,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(color: active ? Colors.white : Colors.transparent, borderRadius: BorderRadius.circular(24)),
-        child: Text(label, style: TextStyle(color: active ? Colors.black : Colors.white70, fontWeight: FontWeight.bold, fontSize: 13)),
+        child: Text(label, style: TextStyle(color: active ? Colors.black : Colors.white70, fontWeight: FontWeight.bold, fontSize: 12.5)),
       ),
     );
   }
@@ -581,6 +554,7 @@ class _CameraScreenState extends State<CameraScreen> with WidgetsBindingObserver
     _controller?.dispose();
     super.dispose();
   }
+
   @override
   Widget build(BuildContext context) {
     if (_controller == null || !_controller!.value.isInitialized) {
@@ -728,7 +702,7 @@ Future<Uint8List?> enhanceWithUserAI(Uint8List rawBytes, PhotoSourceType source)
             {
               'parts': [
                 {'text': S.t('ai_prompt')},
-                {'inlineData': {'mimeType': 'image/jpeg', 'data': base64Encode(preparedBytes)}}
+                {'inline_data': {'mime_type': 'image/jpeg', 'data': base64Encode(preparedBytes)}}
               ]
             }
           ],
@@ -741,12 +715,18 @@ Future<Uint8List?> enhanceWithUserAI(Uint8List rawBytes, PhotoSourceType source)
         final parts = json['candidates']?[0]?['content']?['parts'] as List?;
         if (parts != null) {
           for (final p in parts) {
-            final b64 = p['inlineData']?['data'];
+            final inline = p['inlineData'] ?? p['inline_data'];
+            final b64 = inline?['data'];
             if (b64 is String && b64.isNotEmpty) return base64Decode(b64);
           }
         }
       } else {
-        lastAiError = ' (${resp.statusCode})';
+        String msg = '${resp.statusCode}';
+        try {
+          final errJson = jsonDecode(resp.body);
+          if (errJson['error']?['message'] != null) msg = errJson['error']['message'];
+        } catch (_) {}
+        lastAiError = ' ($msg)';
       }
     } catch (_) {
       lastAiError = ' (Timeout)';
