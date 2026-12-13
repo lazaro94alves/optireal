@@ -12,11 +12,10 @@ dependencies:
   camera: ^0.11.0+2
   image_picker: ^1.1.2
   image: ^4.2.0
+  tflite_flutter: ^0.11.0
   saver_gallery: ^3.0.6
   google_mobile_ads: ^5.1.0
   sensors_plus: ^6.1.0
-  shared_preferences: ^2.3.2
-  url_launcher: ^6.3.1
   http: ^1.2.2
 
 dev_dependencies:
@@ -36,3 +35,4 @@ flutter:
   uses-material-design: true
   assets:
     - lib/image_25bf24c1.jpg
+    - assets/models/
