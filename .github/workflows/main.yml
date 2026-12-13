@@ -21,7 +21,7 @@ jobs:
           cache: true
       - run: |
           mkdir -p assets/models
-          python3 -c 'import urllib.request; urllib.request.urlretrieve("https://googleapis.com" "/download.tensorflow.org/models/tflite/esrgan/esrgan-tf2_1.tflite", "assets/models/esrgan.tflite")' || true
+          python3 -c 'import urllib.request; urllib.request.urlretrieve("https://googleapis.com", "assets/models/esrgan.tflite")' || true
           touch assets/models/.keep
       - run: flutter create --org com.lazaro --project-name optireal .
       - run: |
@@ -30,7 +30,7 @@ jobs:
           sed -i 's/8.1.0/8.3.0/g' android/settings.gradle.kts || true
           sed -i 's|<application|<uses-permission android:name="android.permission.CAMERA"/><uses-feature android:name="android.hardware.camera" android:required="false"/><uses-permission android:name="android.permission.INTERNET"/><application|' android/app/src/main/AndroidManifest.xml
           sed -i 's|android:label="optireal"|android:label="OptiReal"|' android/app/src/main/AndroidManifest.xml
-          sed -i 's|</application>|<meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ca-app-pub-3940256099942544~3347511713"/></application>|' android/app/src/main/AndroidManifest.xml
+          sed -i 's|</application>|<activity android:name=".HdrCameraActivity" android:exported="false"/><meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ca-app-pub-3940256099942544~3347511713"/></application>|' android/app/src/main/AndroidManifest.xml
           sed -i 's/minSdk = flutter.minSdkVersion/minSdk = 23/g' android/app/build.gradle || true
           sed -i 's/minSdkVersion flutter.minSdkVersion/minSdkVersion 23/g' android/app/build.gradle || true
           sed -i 's/targetSdk = flutter.targetSdkVersion/targetSdk = 35/g' android/app/build.gradle || true
