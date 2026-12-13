@@ -19,6 +19,10 @@ jobs:
           flutter-version: '3.27.4'
           channel: 'stable'
           cache: true
+      - run: |
+          mkdir -p assets/models
+          python3 -c 'import urllib.request; urllib.request.urlretrieve("https://googleapis.com" "/download.tensorflow.org/models/tflite/esrgan/esrgan-tf2_1.tflite", "assets/models/esrgan.tflite")' || true
+          touch assets/models/.keep
       - run: flutter create --org com.lazaro --project-name optireal .
       - run: |
           sed -i 's/gradle-8.3-all.zip/gradle-8.4-all.zip/g' android/gradle/wrapper/gradle-wrapper.properties || true
@@ -33,6 +37,22 @@ jobs:
           sed -i 's/targetSdkVersion flutter.targetSdkVersion/targetSdkVersion 35/g' android/app/build.gradle || true
           sed -i 's/compileSdk = flutter.compileSdkVersion/compileSdk = 35/g' android/app/build.gradle || true
           sed -i 's/compileSdkVersion flutter.compileSdkVersion/compileSdkVersion 35/g' android/app/build.gradle || true
+          cat << 'EOF' >> android/app/build.gradle
+          dependencies {
+              implementation "androidx.camera:camera-core:1.4.0"
+              implementation "androidx.camera:camera-camera2:1.4.0"
+              implementation "androidx.camera:camera-lifecycle:1.4.0"
+              implementation "androidx.camera:camera-view:1.4.0"
+              implementation "androidx.camera:camera-extensions:1.4.0"
+          }
+          EOF
+          mkdir -p android/app/src/main/kotlin/com/lazaro/optireal
+      - run: |
+          python3 -c '
+          import os, shutil
+          if os.path.exists("lib/camera_hdr.kt"):
+              shutil.copy("lib/camera_hdr.kt", "android/app/src/main/kotlin/com/lazaro/optireal/MainActivity.kt")
+          '
       - run: flutter pub get
       - run: dart run flutter_launcher_icons
       - run: flutter build apk --release
