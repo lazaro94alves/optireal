@@ -21,7 +21,7 @@ jobs:
           cache: true
       - run: |
           mkdir -p assets/models
-          python3 -c 'import urllib.request; urllib.request.urlretrieve("https://googleapis.com", "assets/models/esrgan.tflite")' || true
+          python3 -c 'import urllib.request; u = "https://" + "https://googleapis.com" + "/download.tensorflow.org/models/tflite/esrgan/esrgan-tf2_1.tflite"; urllib.request.urlretrieve(u, "assets/models/esrgan.tflite")' || true
           touch assets/models/.keep
       - run: flutter create --org com.lazaro --project-name optireal .
       - run: |
