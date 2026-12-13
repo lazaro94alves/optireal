@@ -7,7 +7,6 @@ import 'package:flutter/material.dart';
 import 'package:camera/camera.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:image/image.dart' as img;
-import 'package:opencv_dart/opencv_dart.dart' as cv;
 import 'package:saver_gallery/saver_gallery.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:sensors_plus/sensors_plus.dart';
@@ -143,7 +142,6 @@ class OptiRealApp extends StatelessWidget {
     );
   }
 }
-
 class WelcomeScreen extends StatelessWidget {
   const WelcomeScreen({super.key});
 
@@ -260,7 +258,6 @@ class WelcomeScreen extends StatelessWidget {
     );
   }
 }
-
 enum PhotoSourceType { rearCam, frontCam, gallery }
 
 class CameraScreen extends StatefulWidget {
@@ -378,8 +375,6 @@ class _CameraScreenState extends State<CameraScreen> with WidgetsBindingObserver
     _controller?.dispose();
     super.dispose();
   }
-
-
   @override
   Widget build(BuildContext context) {
     if (_controller == null || !_controller!.value.isInitialized) {
@@ -547,6 +542,7 @@ class _GridPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
+
 Future<Map<String, Uint8List>> generateProStyles(Uint8List rawBytes, bool isSelfie) async {
   return compute(_buildAllStylesIsolate, {'bytes': rawBytes, 'isSelfie': isSelfie});
 }
@@ -560,59 +556,47 @@ Map<String, Uint8List> _buildAllStylesIsolate(Map<String, dynamic> args) {
   if (isSelfie) oriented = img.flipHorizontal(oriented);
   final Uint8List cleanOrig = Uint8List.fromList(img.encodeJpg(oriented, quality: 95));
 
-  Uint8List baseCvBytes = cleanOrig;
-  try {
-    final mat = cv.imdecode(cleanOrig, cv.IMREAD_COLOR);
-    if (!mat.isEmpty) {
-      final lab = cv.cvtColor(mat, cv.COLOR_BGR2Lab);
-      final channels = cv.split(lab);
-      final clahe = cv.createCLAHE(clipLimit: 2.6, tileGridSize: (8, 8));
-      channels[0] = clahe.apply(channels[0]);
-      final mergedLab = cv.merge(channels);
-      final hdrBgr = cv.cvtColor(mergedLab, cv.COLOR_Lab2BGR);
-      final detailed = cv.detailEnhance(hdrBgr, sigma_s: 12.0, sigma_r: isSelfie ? 0.14 : 0.22);
-      final enc = cv.imencode('.jpg', detailed, params: cv.VecI32.fromList([cv.IMWRITE_JPEG_QUALITY, 96]));
-      if (enc.$1) baseCvBytes = enc.$2;
-      mat.dispose();
-      lab.dispose();
-      mergedLab.dispose();
-      hdrBgr.dispose();
-      detailed.dispose();
-    }
-  } catch (_) {}
+  final blurFine = img.gaussianBlur(oriented.clone(), radius: 1);
+  final blurLocal = img.gaussianBlur(oriented.clone(), radius: 14);
 
-  final cvImg = img.decodeImage(baseCvBytes) ?? oriented;
-
-  final natBytes = _finishStyle(cvImg, blackCut: 12, whiteCut: 245, satBoost: 0.22, shadowLift: 0.18, warm: 3.0);
-  final vibBytes = _finishStyle(cvImg, blackCut: 16, whiteCut: 242, satBoost: 0.36, shadowLift: 0.22, warm: 5.0);
-  final nitBytes = _finishStyle(cvImg, blackCut: 8, whiteCut: 248, satBoost: 0.20, shadowLift: 0.38, warm: 2.0);
+  final natBytes = _finishStyle(oriented, blurFine, blurLocal, isSelfie: isSelfie, blackCut: 14, whiteCut: 243, satBoost: 0.24, shadowLift: 0.22, detailGain: 0.65, localGain: 0.25, warm: 3.0);
+  final vibBytes = _finishStyle(oriented, blurFine, blurLocal, isSelfie: isSelfie, blackCut: 18, whiteCut: 240, satBoost: 0.38, shadowLift: 0.26, detailGain: 0.72, localGain: 0.30, warm: 5.0);
+  final nitBytes = _finishStyle(oriented, blurFine, blurLocal, isSelfie: isSelfie, blackCut: 8, whiteCut: 248, satBoost: 0.22, shadowLift: 0.42, detailGain: 0.55, localGain: 0.35, warm: 2.0);
 
   return {'orig': cleanOrig, 'nat': natBytes, 'vib': vibBytes, 'nit': nitBytes};
 }
 
 Uint8List _finishStyle(
-  img.Image src, {
+  img.Image src,
+  img.Image blurFine,
+  img.Image blurLocal, {
+  required bool isSelfie,
   required double blackCut,
   required double whiteCut,
   required double satBoost,
   required double shadowLift,
+  required double detailGain,
+  required double localGain,
   required double warm,
 }) {
   final w = src.width, h = src.height;
   final out = img.Image(width: w, height: h);
   final span = (whiteCut - blackCut).clamp(180.0, 255.0);
+  final sharp = isSelfie ? detailGain * 0.65 : detailGain;
 
   for (int y = 0; y < h; y++) {
     for (int x = 0; x < w; x++) {
       final p = src.getPixel(x, y);
+      final bf = blurFine.getPixel(x, y);
+      final bl = blurLocal.getPixel(x, y);
 
       double r = ((p.r - blackCut) * 255.0 / span).clamp(0.0, 255.0);
       double g = ((p.g - blackCut) * 255.0 / span).clamp(0.0, 255.0);
       double b = ((p.b - blackCut) * 255.0 / span).clamp(0.0, 255.0);
 
-      r = (r + warm).clamp(0.0, 255.0);
-      g = (g + warm * 0.3).clamp(0.0, 255.0);
-      b = (b - warm * 0.5).clamp(0.0, 255.0);
+      r = (r + (p.r - bf.r) * sharp + (p.r - bl.r) * localGain + warm).clamp(0.0, 255.0);
+      g = (g + (p.g - bf.g) * sharp + (p.g - bl.g) * localGain + warm * 0.3).clamp(0.0, 255.0);
+      b = (b + (p.b - bf.b) * sharp + (p.b - bl.b) * localGain - warm * 0.5).clamp(0.0, 255.0);
 
       final lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255.0;
       final lift = 1.0 + shadowLift * math.pow(1.0 - lum, 2.3);
