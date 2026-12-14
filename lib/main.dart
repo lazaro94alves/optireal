@@ -311,6 +311,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
     );
   }
 }
+
 Future<Map<String, Uint8List>> buildTrue5kImage(Uint8List rawBytes, {required bool isSelfie}) async {
   return compute(_process5kTilesIsolate, {'bytes': rawBytes, 'isSelfie': isSelfie});
 }
@@ -334,62 +335,62 @@ Map<String, Uint8List> _process5kTilesIsolate(Map<String, dynamic> args) {
     outH = ((oriented.height * targetMaxSide) / oriented.width).round();
   }
 
-  final img.Image canvas5k = img.copyResize(oriented, width: outW, height: outH, interpolation: img.Interpolation.cubic);
+  final img.Image base5k = img.copyResize(oriented, width: outW, height: outH, interpolation: img.Interpolation.cubic);
+  final img.Image out5k = img.Image(width: outW, height: outH);
+  final double sharp = isSelfie ? 0.35 : 0.60;
 
-  const int tileSize = 1024;
-  final double sharpGain = isSelfie ? 0.45 : 0.72;
+  for (int y = 0; y < outH; y++) {
+    final int ym = y > 0 ? y - 1 : y;
+    final int yp = y < outH - 1 ? y + 1 : y;
+    for (int x = 0; x < outW; x++) {
+      final int xm = x > 0 ? x - 1 : x;
+      final int xp = x < outW - 1 ? x + 1 : x;
 
-  for (int ty = 0; ty < outH; ty += tileSize) {
-    final int th = math.min(tileSize, outH - ty);
-    for (int tx = 0; tx < outW; tx += tileSize) {
-      final int tw = math.min(tileSize, outW - tx);
-      final tile = img.copyCrop(canvas5k, x: tx, y: ty, width: tw, height: th);
-      final blurFine = img.gaussianBlur(tile.clone(), radius: 1);
+      final p = base5k.getPixel(x, y);
+      final pL = base5k.getPixel(xm, y);
+      final pR = base5k.getPixel(xp, y);
+      final pU = base5k.getPixel(x, ym);
+      final pD = base5k.getPixel(x, yp);
 
-      for (int y = 0; y < th; y++) {
-        for (int x = 0; x < tw; x++) {
-          final p = tile.getPixel(x, y);
-          final bf = blurFine.getPixel(x, y);
+      final double avgR = (pL.r + pR.r + pU.r + pD.r) * 0.25;
+      final double avgG = (pL.g + pR.g + pU.g + pD.g) * 0.25;
+      final double avgB = (pL.b + pR.b + pU.b + pD.b) * 0.25;
 
-          double r = ((p.r - 10.0) * 255.0 / 236.0).clamp(0.0, 255.0);
-          double g = ((p.g - 10.0) * 255.0 / 236.0).clamp(0.0, 255.0);
-          double b = ((p.b - 10.0) * 255.0 / 236.0).clamp(0.0, 255.0);
+      double r = ((p.r - 16.0) * 255.0 / 228.0).clamp(0.0, 255.0);
+      double g = ((p.g - 16.0) * 255.0 / 228.0).clamp(0.0, 255.0);
+      double b = ((p.b - 16.0) * 255.0 / 228.0).clamp(0.0, 255.0);
 
-          r = (r + (p.r - bf.r) * sharpGain + 3.0).clamp(0.0, 255.0);
-          g = (g + (p.g - bf.g) * sharpGain + 1.0).clamp(0.0, 255.0);
-          b = (b + (p.b - bf.b) * sharpGain - 1.5).clamp(0.0, 255.0);
+      r = (r + (p.r - avgR) * sharp + 2.0).clamp(0.0, 255.0);
+      g = (g + (p.g - avgG) * sharp + 0.5).clamp(0.0, 255.0);
+      b = (b + (p.b - avgB) * sharp - 1.5).clamp(0.0, 255.0);
 
-          final lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255.0;
-          final lift = 1.0 + 0.24 * math.pow(1.0 - lum, 2.3);
-          r = _acesFilmic((r * lift) / 255.0) * 255.0;
-          g = _acesFilmic((g * lift) / 255.0) * 255.0;
-          b = _acesFilmic((b * lift) / 255.0) * 255.0;
+      r = _acesFilmic(r / 255.0) * 255.0;
+      g = _acesFilmic(g / 255.0) * 255.0;
+      b = _acesFilmic(b / 255.0) * 255.0;
 
-          final maxC = math.max(r, math.max(g, b));
-          final minC = math.min(r, math.min(g, b));
-          final curSat = maxC > 0 ? (maxC - minC) / maxC : 0.0;
-          final vibrance = 1.0 + 0.24 * (1.0 - curSat);
-          final gray = 0.299 * r + 0.587 * g + 0.114 * b;
+      final maxC = math.max(r, math.max(g, b));
+      final minC = math.min(r, math.min(g, b));
+      final curSat = maxC > 0 ? (maxC - minC) / maxC : 0.0;
+      final vibrance = 1.0 + 0.28 * (1.0 - curSat);
+      final gray = 0.299 * r + 0.587 * g + 0.114 * b;
 
-          canvas5k.setPixelRgba(
-            tx + x,
-            ty + y,
-            (gray + (r - gray) * vibrance).clamp(0, 255).toInt(),
-            (gray + (g - gray) * vibrance).clamp(0, 255).toInt(),
-            (gray + (b - gray) * vibrance).clamp(0, 255).toInt(),
-            255,
-          );
-        }
-      }
+      out5k.setPixelRgba(
+        x,
+        y,
+        (gray + (r - gray) * vibrance).clamp(0, 255).toInt(),
+        (gray + (g - gray) * vibrance).clamp(0, 255).toInt(),
+        (gray + (b - gray) * vibrance).clamp(0, 255).toInt(),
+        255,
+      );
     }
   }
 
-  final Uint8List pro5kBytes = Uint8List.fromList(img.encodeJpg(canvas5k, quality: 97));
+  final Uint8List pro5kBytes = Uint8List.fromList(img.encodeJpg(out5k, quality: 96));
   return {'orig': cleanOrig, 'pro': pro5kBytes};
 }
 
 double _acesFilmic(double x) {
-  final v = x * 1.16;
+  final v = x * 1.05;
   final num = v * (2.51 * v + 0.03);
   final den = v * (2.43 * v + 0.59) + 0.14;
   return (num / den).clamp(0.0, 1.0);
@@ -479,6 +480,7 @@ class _ResultScreenState extends State<ResultScreen> {
       _savePhoto();
     }
   }
+
   @override
   void dispose() {
     _rewardedAd?.dispose();
