@@ -34,22 +34,33 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL).setMethodCallHandler { call, result ->
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            CHANNEL
+        ).setMethodCallHandler { call, result ->
             if (call.method == "captureHardwareHdr") {
                 val useFront = call.argument<Boolean>("front") ?: false
                 pendingResult = result
-                val intent = Intent(this, HdrCameraActivity::class.java).putExtra("front", useFront)
-                startActivityForResult(intent, 9091)
+                val i = Intent(this, HdrCameraActivity::class.java)
+                i.putExtra("front", useFront)
+                startActivityForResult(i, 9091)
             } else {
                 result.notImplemented()
             }
         }
     }
 
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+    override fun onActivityResult(
+        requestCode: Int,
+        resultCode: Int,
+        data: Intent?
+    ) {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode == 9091) {
-            pendingResult?.success(if (resultCode == Activity.RESULT_OK) data?.getStringExtra("photo_path") else null)
+            val p = if (resultCode == Activity.RESULT_OK) {
+                data?.getStringExtra("photo_path")
+            } else null
+            pendingResult?.success(p)
             pendingResult = null
         }
     }
@@ -61,45 +72,71 @@ class HdrCameraActivity : androidx.activity.ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val root = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
-        previewView = PreviewView(this).apply { layoutParams = FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT) }
+        val root = FrameLayout(this)
+        root.setBackgroundColor(Color.BLACK)
+        previewView = PreviewView(this)
+        previewView.layoutParams =
+            FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT)
         root.addView(previewView)
 
-        val btn = Button(this).apply {
-            text = "●"
-            textSize = 34f
-            setBackgroundColor(Color.TRANSPARENT)
-            setTextColor(Color.WHITE)
-        }
-        val params = FrameLayout.LayoutParams(220, 220).apply {
-            gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
-            bottomMargin = 70
-        }
+        val btn = Button(this)
+        btn.text = "●"
+        btn.textSize = 34f
+        btn.setBackgroundColor(Color.TRANSPARENT)
+        btn.setTextColor(Color.WHITE)
+        val params = FrameLayout.LayoutParams(220, 220)
+        params.gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+        params.bottomMargin = 70
         root.addView(btn, params)
         setContentView(root)
 
         btn.setOnClickListener {
-            val outFile = File(cacheDir, "hdr_${System.currentTimeMillis()}.jpg")
-            val opts = ImageCapture.OutputFileOptions.Builder(outFile).build()
-            imageCapture?.takePicture(opts, ContextCompat.getMainExecutor(this), object : ImageCapture.OnImageSavedCallback {
-                override fun onImageSaved(res: ImageCapture.OutputFileResults) {
-                    setResult(Activity.RESULT_OK, Intent().putExtra("photo_path", outFile.absolutePath))
-                    finish()
+            val f = File(cacheDir, "hdr_${System.currentTimeMillis()}.jpg")
+            val opts = ImageCapture.OutputFileOptions.Builder(f).build()
+            val exec = ContextCompat.getMainExecutor(this)
+            imageCapture?.takePicture(
+                opts,
+                exec,
+                object : ImageCapture.OnImageSavedCallback {
+                    override fun onImageSaved(
+                        res: ImageCapture.OutputFileResults
+                    ) {
+                        val out = Intent().putExtra("photo_path", f.absolutePath)
+                        setResult(Activity.RESULT_OK, out)
+                        finish()
+                    }
+                    override fun onError(exc: ImageCaptureException) {
+                        finish()
+                    }
                 }
-                override fun onError(exc: ImageCaptureException) { finish() }
-            })
+            )
         }
 
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+        val granted = ContextCompat.checkSelfPermission(
+            this,
+            Manifest.permission.CAMERA
+        ) == PackageManager.PERMISSION_GRANTED
+        if (granted) {
             startCamera()
         } else {
-            ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.CAMERA), 101)
+            ActivityCompat.requestPermissions(
+                this,
+                arrayOf(Manifest.permission.CAMERA),
+                101
+            )
         }
     }
 
-    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == 101 && grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+        if (requestCode == 101 &&
+            grantResults.isNotEmpty() &&
+            grantResults[0] == PackageManager.PERMISSION_GRANTED
+        ) {
             startCamera()
         } else {
             finish()
@@ -108,12 +145,21 @@ class HdrCameraActivity : androidx.activity.ComponentActivity() {
 
     private fun startCamera() {
         val useFront = intent.getBooleanExtra("front", false)
-        val baseSelector = if (useFront) CameraSelector.DEFAULT_FRONT_CAMERA else CameraSelector.DEFAULT_BACK_CAMERA
+        val base = if (useFront) {
+            CameraSelector.DEFAULT_FRONT_CAMERA
+        } else {
+            CameraSelector.DEFAULT_BACK_CAMERA
+        }
         val highRes = ResolutionSelector.Builder()
-            .setAspectRatioStrategy(AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY)
-            .setResolutionStrategy(ResolutionStrategy.HIGHEST_AVAILABLE_STRATEGY)
+            .setAspectRatioStrategy(
+                AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY
+            )
+            .setResolutionStrategy(
+                ResolutionStrategy.HIGHEST_AVAILABLE_STRATEGY
+            )
             .build()
 
+        val exec = ContextCompat.getMainExecutor(this)
         val future = ProcessCameraProvider.getInstance(this)
         future.addListener({
             val provider = future.get()
@@ -121,15 +167,29 @@ class HdrCameraActivity : androidx.activity.ComponentActivity() {
             extFuture.addListener({
                 val ext = extFuture.get()
                 val selector = when {
-                    ext.isExtensionAvailable(baseSelector, ExtensionMode.HDR) -> ext.getExtensionEnabledCameraSelector(baseSelector, ExtensionMode.HDR)
-                    ext.isExtensionAvailable(baseSelector, ExtensionMode.NIGHT) -> ext.getExtensionEnabledCameraSelector(baseSelector, ExtensionMode.NIGHT)
-                    else -> baseSelector
+                    ext.isExtensionAvailable(base, ExtensionMode.HDR) ->
+                        ext.getExtensionEnabledCameraSelector(
+                            base,
+                            ExtensionMode.HDR
+                        )
+                    ext.isExtensionAvailable(base, ExtensionMode.NIGHT) ->
+                        ext.getExtensionEnabledCameraSelector(
+                            base,
+                            ExtensionMode.NIGHT
+                        )
+                    else -> base
                 }
-                val preview = Preview.Builder().build().also { it.setSurfaceProvider(previewView.surfaceProvider) }
-                imageCapture = ImageCapture.Builder().setCaptureMode(ImageCapture.CAPTURE_MODE_MAXIMIZE_QUALITY).setResolutionSelector(highRes).build()
+                val preview = Preview.Builder().build()
+                preview.setSurfaceProvider(previewView.surfaceProvider)
+                imageCapture = ImageCapture.Builder()
+                    .setCaptureMode(
+                        ImageCapture.CAPTURE_MODE_MAXIMIZE_QUALITY
+                    )
+                    .setResolutionSelector(highRes)
+                    .build()
                 provider.unbindAll()
                 provider.bindToLifecycle(this, selector, preview, imageCapture)
-            }, ContextCompat.getMainExecutor(this))
-        }, ContextCompat.getMainExecutor(this))
+            }, exec)
+        }, exec)
     }
 }
