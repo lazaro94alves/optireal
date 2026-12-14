@@ -41,6 +41,14 @@ jobs:
           python3 -c '
           import os, shutil
           deps = """
+          android {
+              buildTypes {
+                  getByName("release") {
+                      isMinifyEnabled = false
+                      isShrinkResources = false
+                  }
+              }
+          }
           dependencies {
               implementation("com.google.guava:guava:32.1.3-android")
               implementation("androidx.camera:camera-core:1.4.0")
@@ -50,9 +58,10 @@ jobs:
               implementation("androidx.camera:camera-extensions:1.4.0")
           }
           """
-          for f in ["android/app/build.gradle", "android/app/build.gradle.kts"]:
-              if os.path.exists(f):
-                  open(f, "a").write(deps)
+          if os.path.exists("android/app/build.gradle.kts"):
+              open("android/app/build.gradle.kts", "a").write(deps)
+          elif os.path.exists("android/app/build.gradle"):
+              open("android/app/build.gradle", "a").write(deps.replace("getByName(\"release\")", "release").replace("isMinifyEnabled = false", "minifyEnabled false").replace("isShrinkResources = false", "shrinkResources false"))
           os.makedirs("android/app/src/main/kotlin/com/lazaro/optireal", exist_ok=True)
           if os.path.exists("lib/camera_hdr.kt"):
               shutil.copy("lib/camera_hdr.kt", "android/app/src/main/kotlin/com/lazaro/optireal/MainActivity.kt")
